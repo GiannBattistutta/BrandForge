@@ -1,0 +1,95 @@
+import type { Kit } from "./kit";
+import type { LogoSpec } from "./types";
+import { contrast, hexToOklch, isDark, oklch, onColor } from "./color";
+import { boxOf, circle, fitInto, place, rect, ring, type Item, type Scene } from "./geom";
+import { renderLogo, renderSymbol, TAG_FONT, variantColors, type Variant } from "./logo";
+import { textItems } from "./text";
+
+export const APP_KINDS = ["avatar", "cartao", "verso", "capa", "post", "story", "adesivo", "etiqueta", "camiseta", "sacola", "fachada", "appicon", "favicon", "assinatura"] as const;
+export type AppKind = (typeof APP_KINDS)[number];
+/** `file`: vira arquivo pronto para usar no kit. As demais são só visualização. */
+export const APPS: Record<AppKind, { label: string; w: number; h: number; file: boolean; note: string }> = {
+  avatar: { label: "Foto de perfil", w: 1080, h: 1080, file: true, note: "Instagram, WhatsApp e TikTok" },
+  cartao: { label: "Cartão de visita", w: 1080, h: 600, file: true, note: "90 × 50 mm" },
+  verso: { label: "Verso do cartão", w: 1080, h: 600, file: true, note: "Preencha seus dados em Texto" },
+  capa: { label: "Capa do YouTube", w: 2560, h: 1440, file: true, note: "Logo dentro da área segura" },
+  post: { label: "Post de abertura", w: 1080, h: 1350, file: true, note: "Instagram 4:5" },
+  story: { label: "Story", w: 1080, h: 1920, file: true, note: "Instagram e status do WhatsApp" },
+  adesivo: { label: "Adesivo redondo", w: 1200, h: 1200, file: true, note: "Para embalagem e lembrancinha" },
+  etiqueta: { label: "Etiqueta de produto", w: 1200, h: 760, file: true, note: "Espaço para o nome do produto" },
+  camiseta: { label: "Camiseta", w: 1000, h: 1000, file: false, note: "Visualização" },
+  sacola: { label: "Sacola", w: 1000, h: 1000, file: false, note: "Visualização" },
+  fachada: { label: "Fachada", w: 1200, h: 760, file: false, note: "Visualização" },
+  appicon: { label: "Ícone de app", w: 1024, h: 1024, file: true, note: "App Store e Google Play" },
+  favicon: { label: "Ícone de site", w: 512, h: 512, file: true, note: "Aba do navegador" },
+  assinatura: { label: "Assinatura de e-mail", w: 1200, h: 400, file: true, note: "Imagem para colar no e-mail" },
+};
+
+/** Fundo colorido da marca e a versão do logo que funciona sobre ele. */
+function onBrand(spec: LogoSpec): { bg: string; spec: LogoSpec } {
+  const bg = isDark(spec.colors.bg) ? spec.colors.bg : spec.colors.primary;
+  const on = onColor(bg, "#16181d");
+  const ok = contrast(spec.colors.accent, bg) >= 2.2 ? spec.colors.accent : on;
+  return { bg, spec: isDark(spec.colors.bg) ? spec : { ...spec, colors: { bg, primary: on, text: on, accent: ok } } };
+}
+const inner = (s: Scene): Item[] => s.items;
+
+/** `guide` mostra textos de exemplo no lugar do que falta preencher. No arquivo final eles nunca saem. */
+export function renderApp(kind: AppKind, spec: LogoSpec, kit: Kit, guide = false): Scene {
+  const { w, h } = APPS[kind], c = spec.colors;
+  const logo = (x: number, y: number, bw: number, bh: number, sp = spec, v: Variant = "color") => fitInto(inner(renderLogo(sp, kit, { pad: 0, variant: v })), { x, y, w: bw, h: bh });
+  const sym = (x: number, y: number, bw: number, bh: number, sp = spec) => fitInto(inner(renderSymbol(sp, kit, { pad: 0 })), { x, y, w: bw, h: bh });
+  const label = (t: string, size: number, x: number, y: number, fill: string, center = false) => {
+    const it = textItems(kit, TAG_FONT[spec.style], t, { size, fill }), b = boxOf(it);
+    return place(it, 1, center ? x - b.w / 2 - b.x : x, y);
+  };
+  const brand = onBrand(spec);
+  const tint = isDark(c.bg) ? oklch(0.93, 0.02, hexToOklch(c.primary).h) : oklch(0.95, 0.02, hexToOklch(c.primary).h);
+  const light = isDark(c.bg) ? { ...spec, colors: variantColors(c, "dark") } : spec;
+  const compact = spec.layout === "badge" || spec.layout === "block";
+  // Em peças largas o símbolo vai ao lado do nome; empilhado, o logo ficaria minúsculo.
+  const wide = (s: LogoSpec): LogoSpec => (s.layout === "stacked" ? { ...s, layout: "horizontal", detail: "none" } : s.layout === "badge" ? { ...s, layout: "horizontal", shape: "none" } : s);
+  const data = { name: "", role: "", phone: "", link: "", product: "", ...spec.contact };
+  const say = guide ? { name: data.name || "Seu nome", role: data.role, phone: data.phone || "(11) 90000-0000", link: data.link || "@seuperfil", product: data.product || "Nome do produto" } : data;
+  /** Linhas de texto que encolhem para caber na largura. */
+  const column = (rows: [string, number, string][], x: number, cy: number, max: number) => {
+    const its = rows.filter(([t]) => t).map(([t, size, fill]) => { const it = label(t, size, 0, 0, fill), k = Math.min(1, max / Math.max(1, boxOf(it).w)); return { it, k, step: size * 1.5 }; });
+    let y = cy - its.reduce((n, r) => n + r.step, 0) / 2;
+    return its.flatMap((r) => { y += r.step; return place(r.it, r.k, x, y - r.step * 0.34); });
+  };
+  switch (kind) {
+    case "avatar": {
+      // Área útil é o círculo: redes sociais cortam os cantos.
+      const box: [number, number, number, number] = compact ? [150, 150, 780, 780] : [240, 240, 600, 600];
+      return { w, h, bg: brand.bg, items: compact && spec.layout === "badge" ? logo(...box, brand.spec) : sym(...box, brand.spec) };
+    }
+    case "appicon": return { w, h, bg: brand.bg, items: sym(252, 252, 520, 520, brand.spec) };
+    case "favicon": {
+      return { w, h, bg: null, items: [{ d: rect(0, 0, 512, 512, 110), fill: brand.bg }, ...sym(96, 96, 320, 320, brand.spec)] };
+    }
+    case "cartao": return { w, h, bg: c.bg, items: logo(200, 130, 680, 340) };
+    case "verso": {
+      const ink = onColor(brand.bg), rows: [string, number, string][] = [[say.name, 58, ink], [say.role, 34, ink], [say.phone, 38, ink], [say.link, 38, ink]];
+      return { w, h, bg: brand.bg, items: rows.some(([t]) => t) ? [...column(rows, 100, 300, 600), ...sym(770, 195, 210, 210, brand.spec)] : sym(400, 160, 280, 280, brand.spec) };
+    }
+    case "capa": return { w, h, bg: brand.bg, items: logo(680, 540, 1200, 360, wide(brand.spec)) };
+    case "post": return { w, h, bg: brand.bg, items: [...logo(150, 300, 780, 640, brand.spec), { d: rect(440, 1130, 200, 8, 4), fill: brand.spec.colors.accent }] };
+    case "story": return { w, h, bg: brand.bg, items: logo(150, 560, 780, 800, brand.spec) };
+    case "adesivo": {
+      const s = compact ? 860 : 700;
+      return { w, h, bg: null, items: [{ d: circle(600, 600, 590), fill: "#ffffff" }, { d: ring(600, 600, 590, 6), fill: "#d5d8de" }, { d: ring(600, 600, 556, 10), fill: light.colors.primary }, ...logo(600 - s / 2, 600 - s * 0.36, s, s * 0.72, light)] };
+    }
+    case "etiqueta": return { w, h, bg: null, items: [{ d: rect(0, 0, w, h, 60), fill: light.colors.bg }, { d: rect(0, h - 210, w, 210, 60) + rect(0, h - 210, w, 100), fill: light.colors.primary }, ...logo(230, 80, 740, 400, light), ...(say.product ? label(say.product, Math.min(74, 1500 / say.product.length), 600, h - 80, onColor(light.colors.primary), true) : [])] };
+    case "assinatura": return { w, h, bg: "#ffffff", items: [...sym(40, 60, 280, 280, light), { d: rect(370, 70, 4, 260), fill: light.colors.accent }, ...column([[say.name || spec.name, 54, light.colors.text], [say.role, 36, "#5a606b"], [say.phone, 36, "#5a606b"], [say.link, 36, "#5a606b"], [say.name ? spec.name : spec.tagline, 36, light.colors.primary]], 430, 200, 720)] };
+    case "camiseta": {
+      const shirt = "M330 130C380 190 620 190 670 130L800 180L940 370L810 460L760 400V900H240V400L190 460L60 370L200 180Z";
+      const dk = oklch(0.27, 0.03, hexToOklch(c.primary).h);
+      return { w, h, bg: tint, items: [{ d: shirt, fill: dk }, { d: "M330 130C380 190 620 190 670 130L645 120C600 160 400 160 355 120Z", fill: oklch(0.2, 0.03, hexToOklch(c.primary).h) }, ...logo(290, 300, 420, 360, isDark(c.bg) ? spec : { ...spec, colors: variantColors(c, "dark") })] };
+    }
+    case "sacola": return { w, h, bg: tint, items: [{ d: "M370 300V230A130 130 0 0 1 630 230V300H600V230A100 100 0 0 0 400 230V300Z", fill: oklch(0.5, 0.03, hexToOklch(c.primary).h) }, { d: "M230 290H770L800 900H200Z", fill: brand.bg }, { d: "M230 290H770L773 350H227Z", fill: "#000000", opacity: 0.08 }, ...logo(280, 410, 440, 380, brand.spec)] };
+    case "fachada": {
+      const stripes: Item[] = Array.from({ length: 12 }, (_, i) => ({ d: `M${60 + i * 90} 330H${150 + i * 90}V420A45 45 0 0 1 ${60 + i * 90} 420Z`, fill: i % 2 ? "#ffffff" : light.colors.primary }));
+      return { w, h, bg: tint, items: [{ d: rect(60, 60, 1080, 700), fill: oklch(0.86, 0.02, hexToOklch(c.primary).h) }, { d: rect(60, 60, 1080, 270), fill: brand.bg }, ...logo(210, 100, 780, 190, wide(brand.spec)), { d: rect(120, 440, 560, 320), fill: oklch(0.7, 0.03, 230) }, { d: rect(760, 440, 260, 320), fill: oklch(0.45, 0.03, 230) }, { d: circle(790, 610, 9), fill: "#ffffff" }, ...stripes] };
+    }
+  }
+}

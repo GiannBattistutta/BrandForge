@@ -1,0 +1,22 @@
+# Estado (22/12/2026)
+
+## Funciona e foi conferido
+- Início, criar, entrevista completa, 12 opções, editor (texto, símbolo, letra, montagem, cores, pedir por escrito), logo em uso, dados do cartão.
+- Conta: criar, entrar, salvar, exportar dados e apagar. Marcas salvas.
+- Compra simulada de pacote, upgrade pela diferença e Pro. Arquivos: PNG, SVG, PDF, guia da marca, cartão com sangria, ZIP.
+- Celular em 375 px. App instalável e abre sem internet (conferido no Chrome; o painel embutido do Claude bloqueia service worker, e isso não é defeito do app).
+
+## Escrito, mas nunca testado de verdade
+- Stripe (Pix, cartão, assinatura, reembolso), Anthropic, Resend e Turso: faltam as chaves.
+- iPhone e Android físicos. Impressão em gráfica.
+
+## Falta para vender
+1. Chaves da Stripe, Turso e Resend; Anthropic é opcional.
+2. Hospedagem e domínio.
+3. Termos e privacidade: são rascunhos. Precisam de advogado e dos dados da empresa.
+
+## Critério de pronto
+Sem falha conhecida grave, `npm run check` e `qa/api.mjs` passando, telas boas em 375 px e desktop, e a seção "Importante" do BACKLOG vazia.
+
+## Diário
+- 22/12/2026: primeira versão completa.

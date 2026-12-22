@@ -1,0 +1,16 @@
+node_modules/
+.next/
+.data/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+*.tsbuildinfo
+next-env.d.ts
+.claude/
+qa/out/
+AGENTS.md
+
+# Conta de teste do banco local
+qa/conta-teste.json
