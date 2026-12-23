@@ -2,6 +2,12 @@ import svgpath from "svgpath";
 import type { Kit } from "./kit";
 import { boxOf, type Item } from "./geom";
 
+/** Sinais que as nossas letras sabem desenhar: português e línguas próximas. Emoji e outros alfabetos ficam de fora. */
+const TEM = /^[\u0020-\u007e\u00a0-\u00a3\u00a5-\u00ac\u00ae-\u00b4\u00b6-\u00ff\u0152\u0153\u2013\u2014\u2018\u2019\u201c\u201d\u2022\u2026]$/;
+export const semLetra = (s: string) => [...new Set([...s.normalize("NFC")].filter((c) => !TEM.test(c) && !/[\u200d\ufe0f\u0300-\u036f]|\p{Emoji_Modifier}/u.test(c)))];
+/** O texto como ele sai no desenho: sem os sinais que virariam um quadrado com "?". */
+export const limpa = (s: string) => [...s.normalize("NFC")].filter((c) => TEM.test(c)).join("").replace(/\s+/g, " ").trim();
+
 type Opts = { size: number; tracking?: number; fill: string };
 type Placed = { d: string; x: number; adv: number };
 

@@ -39,6 +39,8 @@ try {
   r = await call("/api/pro", "POST", { plano: "anual" }); ok("não vende Pro duas vezes: 409", r.status === 409, r.status);
   r = await call("/api/projetos", "POST", { ...spec, name: "Cliente do Pro" }); const pid = r.json?.id; ok("Pro salva sem limite", r.status === 201, r.json);
   r = await call(`/api/projetos/${pid}/arquivos?f=verso`); ok("Pro libera o verso do cartão", r.status === 200 && r.type === "image/png", [r.status, r.json]);
+  await call(`/api/projetos/${pid}`, "PUT", { ...spec, name: "Cliente do Pro", layout: "badge", shape: "circle" });
+  r = await call(`/api/projetos/${pid}/arquivos?f=logo-black-svg`); ok("todo preto sai vazado, em uma tinta só", r.status === 200 && new Set(r.buf.toString().match(/fill="[^"]+"/g)).size === 1, [r.status, r.json]);
   r = await call("/api/conta?levar"); ok("exporta os dados", r.status === 200 && r.json.projetos.length > 3 && r.json.pedidos.length === 1, r.json);
   ok("exportação não traz senha", !/pass|senha|scrypt/i.test(r.buf.toString()));
 } finally {

@@ -3,7 +3,7 @@ import type { Kit } from "./kit";
 import type { LogoSpec } from "./types";
 import { contrast, hexToOklch, isDark, luminance, oklch } from "./color";
 import { circle, fitInto, poly, rect, regular, ring, rotateItems, scallop, softPoly, type Item } from "./geom";
-import { textItems } from "./text";
+import { limpa, textItems } from "./text";
 
 export type Paint = { a: string; b: string; on: string; bIn: string; mono?: boolean; dark?: boolean };
 
@@ -147,8 +147,8 @@ export const solid = (s: LogoSpec["shape"]) => s !== "none" && s !== "ring";
 
 export const initials = (name: string) => {
   const skip = new Set(["de", "da", "do", "das", "dos", "e", "o", "a", "&"]);
-  const w = name.split(/[\s\-_.]+/).filter((x) => x && !skip.has(x.toLocaleLowerCase("pt-BR")));
-  return ((w[0]?.[0] ?? name[0] ?? "") + (w[1]?.[0] ?? "")).toLocaleUpperCase("pt-BR");
+  const w = limpa(name).split(/[\s\-_.]+/).filter((x) => x && !skip.has(x.toLocaleLowerCase("pt-BR")));
+  return (([...(w[0] ?? name)][0] ?? "") + ([...(w[1] ?? "")][0] ?? "")).toLocaleUpperCase("pt-BR");
 };
 
 /** Símbolo numa caixa de 100×100. */
@@ -160,14 +160,15 @@ export function markItems(spec: LogoSpec, kit: Kit, p: Paint): Item[] {
   const main = inside ? p.on : p.a, second = inside ? p.bIn : p.b;
   let inner: Item[] = [];
   if (mark.type === "monogram") {
-    const letters = mark.text || initials(spec.name);
+    const letters = limpa(mark.text) || initials(spec.name);
     inner = textItems(kit, spec.font, letters, { size: 100, fill: main, tracking: -0.02 });
   } else if (mark.type === "geo") inner = geo(mark.kind, mark.seed, main, second);
   else {
     const ic = kit.icons[mark.id] ?? kit.icons.star;
     // No desenho em duas cores, o contorno fica sempre com a mais escura: evita misturas sujas.
     const [line, soft] = !inside && !p.mono && luminance(second) < luminance(main) && !p.dark ? [second, main] : [main, second];
-    if (mark.look === "duo") inner = [...(p.mono || !ic.duo[0] ? [] : [{ d: ic.duo[0], fill: soft }]), { d: ic.duo[1], fill: line }];
+    // Sem segunda cor que apareça, o recheio engoliria as linhas de dentro: fica só o contorno.
+    if (mark.look === "duo") inner = [...(p.mono || soft === line || !ic.duo[0] ? [] : [{ d: ic.duo[0], fill: soft }]), { d: ic.duo[1], fill: line }];
     else inner = [{ d: ic[mark.look], fill: main }];
   }
   const size = 100 * s.k;

@@ -4,13 +4,15 @@ import { useDeferredValue, useMemo, useState } from "react";
 import { propose, emptyBrief } from "@/engine/propose";
 import { PURPOSES } from "@/engine/purposes";
 import { local } from "@/lib/client";
+import { limpa } from "@/engine/text";
 import { Logo } from "./Logo";
+import { SemLetra } from "./SemLetra";
 
 const START = "Dona Pitanga";
 export function Hero() {
   const nav = useRouter();
   const [name, setName] = useState(""), [uso, setUso] = useState(""), [err, setErr] = useState<"" | "nome" | "uso">("");
-  const shown = useDeferredValue(name.trim() || START);
+  const shown = useDeferredValue(limpa(name) || START);
   const list = useMemo(() => {
     const all = propose({ ...emptyBrief(), name: shown, purpose: uso || "comida", tagline: shown === START ? "doces da casa" : "" }, 12);
     // Quatro montagens diferentes entre si contam melhor a história do que quatro parecidas.
@@ -23,10 +25,10 @@ export function Hero() {
       <div>
         <h1>Escreva o nome. O logo aparece.</h1>
         <p style={{ marginTop: "1rem", maxWidth: "46ch", fontSize: "1.125rem" }}>Para a loja, o canal, o time, a festa ou a família. Você ajusta tudo, vê grátis e só paga se quiser os arquivos.</p>
-        <form noValidate onSubmit={(e) => { e.preventDefault(); const miss = !name.trim() ? "nome" : !uso ? "uso" : ""; if (miss) { setErr(miss); document.getElementById(miss)?.focus(); return; } go(); }}>
+        <form noValidate onSubmit={(e) => { e.preventDefault(); const miss = !limpa(name) ? "nome" : !uso ? "uso" : ""; if (miss) { setErr(miss); document.getElementById(miss)?.focus(); return; } go(); }}>
           <div className="campo"><label htmlFor="nome">Nome para o logo</label>
             <input id="nome" className="nome" value={name} maxLength={40} autoComplete="off" placeholder="Ex.: Dona Pitanga" aria-invalid={err === "nome" || undefined} aria-describedby={err === "nome" ? "nome-e" : undefined} onChange={(e) => { setName(e.target.value); setErr(""); }} />
-            {err === "nome" && <p className="erro" id="nome-e">Escreva um nome. Se ainda não tem, toque em “Não sei o que quero”.</p>}</div>
+            {err === "nome" && <p className="erro" id="nome-e">Escreva um nome. Se ainda não tem, toque em “Não sei o que quero”.</p>}<SemLetra t={name} /></div>
           <div className="campo"><label htmlFor="uso">Para o que é</label>
             <select id="uso" value={uso} aria-invalid={err === "uso" || undefined} aria-describedby={err === "uso" ? "uso-e" : undefined} onChange={(e) => { setUso(e.target.value); setErr(""); }}><option value="" disabled>Escolha na lista</option>{PURPOSES.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</select>{err === "uso" && <p className="erro" id="uso-e">Escolha para o que é. Os desenhos dependem disso.</p>}</div>
           <div className="pilha" style={{ gap: ".625rem" }}><button className="bt forte toda">Ver meus logos</button>

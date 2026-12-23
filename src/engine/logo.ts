@@ -3,7 +3,7 @@ import type { LogoSpec, StyleId } from "./types";
 import { ensureContrast, hexToOklch, isDark, oklch } from "./color";
 import { boxOf, circle, place, rect, ring, scallop, type Item, type Scene } from "./geom";
 import { markItems, paintFor, solid, type Paint } from "./marks";
-import { arcText, textItems, textWidth } from "./text";
+import { arcText, limpa, textItems, textWidth } from "./text";
 
 export type Variant = "color" | "dark" | "black" | "white";
 export const TAG_FONT: Record<StyleId, string> = {
@@ -49,6 +49,9 @@ export function variantColors(c: LogoSpec["colors"], v: Variant): LogoSpec["colo
   }
   return c;
 }
+
+/** Tira do desenho o que a letra não tem. A receita salva continua como a pessoa escreveu. */
+const legivel = (s: LogoSpec): LogoSpec => ({ ...s, name: limpa(s.name) || s.name, tagline: limpa(s.tagline) });
 
 type Ctx = { spec: LogoSpec; kit: Kit; c: LogoSpec["colors"]; p: Paint };
 
@@ -165,7 +168,8 @@ function block(ctx: Ctx): Item[] {
 }
 
 /** Desenha o logo a partir da receita. Mesma entrada, mesmo desenho, no navegador e no servidor. */
-export function renderLogo(spec: LogoSpec, kit: Kit, opt: { variant?: Variant; pad?: number; bg?: boolean } = {}): Scene {
+export function renderLogo(receita: LogoSpec, kit: Kit, opt: { variant?: Variant; pad?: number; bg?: boolean } = {}): Scene {
+  const spec = legivel(receita);
   const v = opt.variant ?? "color";
   const c = variantColors(spec.colors, v);
   const p = paintFor(c, v === "black" || v === "white" ? v : undefined);

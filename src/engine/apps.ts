@@ -3,7 +3,7 @@ import type { LogoSpec } from "./types";
 import { contrast, hexToOklch, isDark, oklch, onColor } from "./color";
 import { boxOf, circle, fitInto, place, rect, ring, type Item, type Scene } from "./geom";
 import { renderLogo, renderSymbol, TAG_FONT, variantColors, type Variant } from "./logo";
-import { textItems } from "./text";
+import { limpa, textItems } from "./text";
 
 export const APP_KINDS = ["avatar", "cartao", "verso", "capa", "post", "story", "adesivo", "etiqueta", "camiseta", "sacola", "fachada", "appicon", "favicon", "assinatura"] as const;
 export type AppKind = (typeof APP_KINDS)[number];
@@ -40,7 +40,7 @@ export function renderApp(kind: AppKind, spec: LogoSpec, kit: Kit, guide = false
   const logo = (x: number, y: number, bw: number, bh: number, sp = spec, v: Variant = "color") => fitInto(inner(renderLogo(sp, kit, { pad: 0, variant: v })), { x, y, w: bw, h: bh });
   const sym = (x: number, y: number, bw: number, bh: number, sp = spec) => fitInto(inner(renderSymbol(sp, kit, { pad: 0 })), { x, y, w: bw, h: bh });
   const label = (t: string, size: number, x: number, y: number, fill: string, center = false) => {
-    const it = textItems(kit, TAG_FONT[spec.style], t, { size, fill }), b = boxOf(it);
+    const it = textItems(kit, TAG_FONT[spec.style], limpa(t), { size, fill }), b = boxOf(it);
     return place(it, 1, center ? x - b.w / 2 - b.x : x, y);
   };
   const brand = onBrand(spec);

@@ -151,7 +151,7 @@ motorcycle|motocicleta moto motoboy motoclube entrega
 car|carro automóvel lava-jato oficina
 car-profile|carro automóvel locadora
 truck|caminhão frete mudança entrega
-van|van transporte escolar
+van|van transporte perua
 engine|motor oficina mecânica
 gear-six|engrenagem mecânica indústria sistema
 wrench|chave-inglesa ferramenta oficina mecânica manutenção

@@ -11,7 +11,9 @@ import { initials } from "@/engine/marks";
 import { palette } from "@/engine/propose";
 import { HUES, purpose } from "@/engine/purposes";
 import { nicheOf } from "@/engine/niches";
-import { matchIcons } from "@/engine/search";
+import { matchIcons, noSentido } from "@/engine/search";
+import { limpa } from "@/engine/text";
+import { SemLetra } from "@/components/SemLetra";
 import iconTags from "@/engine/icon-tags.json";
 import { DETAILS, FONTS, GEOS, LAYOUTS, LogoSpecSchema, SHAPES, type LogoSpec } from "@/engine/types";
 import type { Tier } from "@/lib/plans";
@@ -94,7 +96,7 @@ export default function Editor() {
     addEventListener("keydown", k); return () => removeEventListener("keydown", k);
   }, [undo, redo]);
 
-  const near = useMemo(() => (spec ? [...new Set([...matchIcons(`${spec.tagline} ${spec.name}`, 6), ...(nicheOf(`${spec.tagline} ${spec.name}`)?.icons ?? []), ...purpose(spec.purpose).icons])] : []), [spec?.purpose, spec?.tagline, spec?.name]); // eslint-disable-line react-hooks/exhaustive-deps
+  const near = useMemo(() => (spec ? [...new Set([...matchIcons(noSentido(`${spec.tagline} ${spec.name}`, spec.purpose), 6), ...(nicheOf(`${spec.tagline} ${spec.name}`)?.icons ?? []), ...purpose(spec.purpose).icons])] : []), [spec?.purpose, spec?.tagline, spec?.name]); // eslint-disable-line react-hooks/exhaustive-deps
   const icons = useMemo(() => { if (find.trim()) return matchIcons(find, 60, true); const all = Object.keys(iconTags); return [...near, ...all.filter((i) => !near.includes(i))].slice(0, 60); }, [find, near]);
   if (load) return <div className="larga cabeca"><div className="vazio-tela"><h1>{load === "vazio" ? "Nenhum logo aberto" : "Não abriu"}</h1><p>{load === "vazio" ? "Crie um novo ou abra um dos seus logos." : load}</p><div className="linha"><Link href="/criar" className="bt forte">Criar logo</Link><Link href="/marcas" className="bt">Ver meus logos</Link></div></div></div>;
   if (!spec) return <div className="editor" aria-busy="true"><div className="palco"><span /><div className="tela logo vazio" /></div><div className="painel" /></div>;
@@ -147,8 +149,8 @@ export default function Editor() {
             <div className="chips">{["Símbolo maior", "Letra arredondada", "Letra mais fina", "Menos chamativo", "Fundo escuro", "Mais espaço"].map((t) => <button key={t} type="button" className="chip" onClick={() => doAsk(t)}>{t}</button>)}</div></form>
         </>}
         {tab === "texto" && <>
-          <div className="campo"><label htmlFor="e-n">Nome</label><input id="e-n" value={name} maxLength={40} autoComplete="off" aria-invalid={!name.trim() || undefined} onChange={(e) => { setName(e.target.value); if (e.target.value.trim()) set({ name: e.target.value.replace(/\s+/g, " ").trimStart() }, "nome"); }} onBlur={() => { if (!name.trim()) setName(spec.name); }} /></div>
-          <div className="campo"><label htmlFor="e-t">Frase embaixo do nome</label><input id="e-t" value={spec.tagline} maxLength={60} autoComplete="off" onChange={(e) => set({ tagline: e.target.value }, "frase")} /></div>
+          <div className="campo"><label htmlFor="e-n">Nome</label><input id="e-n" value={name} maxLength={40} autoComplete="off" aria-invalid={!limpa(name) || undefined} onChange={(e) => { setName(e.target.value); if (limpa(e.target.value)) set({ name: e.target.value.replace(/\s+/g, " ").trimStart() }, "nome"); }} onBlur={() => { if (!limpa(name)) setName(spec.name); }} /><SemLetra t={name} /></div>
+          <div className="campo"><label htmlFor="e-t">Frase embaixo do nome</label><input id="e-t" value={spec.tagline} maxLength={60} autoComplete="off" onChange={(e) => set({ tagline: e.target.value }, "frase")} /><SemLetra t={spec.tagline} /></div>
           <Escolha titulo="Maiúsculas" op={[["original", "Como escrevi"], ["upper", "TUDO MAIÚSCULO"], ["lower", "tudo minúsculo"]]} v={spec.letterCase} on={(v) => set({ letterCase: v })} />
           <details className="dobra"><summary>Telefone e dados para o cartão</summary><div className="pilha">
             <p className="suave pequeno">Vão no cartão, na assinatura e na etiqueta, não no logo. O que ficar vazio não aparece.</p>

@@ -1,4 +1,4 @@
-import { plain, matchIcons } from "./search";
+import { plain, matchIcons, noSentido } from "./search";
 import { emptyBrief, type Brief } from "./propose";
 import { HUES, PURPOSES, purpose, STYLES } from "./purposes";
 import { nicheOf } from "./niches";
@@ -124,7 +124,8 @@ export function understand(text: string): Answers {
   const feel = STYLE_IDS.filter((s) => STYLE_WORDS[s].some(has)).map((s) => STYLE_FEEL[s]);
   if (feel.length) out.feel = feel.slice(0, 2);
   if (/so (?:o|com o)? ?(?:nome|letras)|sem (?:simbolo|desenho|icone)/.test(t)) out.symbol = "nome";
-  const icons = [...new Set([...matchIcons(text, 3), ...(niche?.icons ?? matchIcons(text, 5))])].slice(0, 5);
+  const clear = noSentido(text, out.purpose);
+  const icons = [...new Set([...matchIcons(clear, 3), ...(niche?.icons ?? matchIcons(clear, 5))])].slice(0, 5);
   if (icons.length) out.icons = icons;
   return out;
 }

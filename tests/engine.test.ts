@@ -9,6 +9,7 @@ import { emptyBrief, propose } from "@/engine/propose";
 import { NICHES, nicheOf } from "@/engine/niches";
 import { PURPOSES } from "@/engine/purposes";
 import { matchIcons } from "@/engine/search";
+import { limpa, semLetra } from "@/engine/text";
 import { serverKit } from "@/engine/server-kit";
 import { FONTS, GEOS, LAYOUTS, LogoSpecSchema, SHAPES, type LogoSpec } from "@/engine/types";
 
@@ -27,6 +28,15 @@ describe("desenho", () => {
     for (const kind of GEOS) for (const seed of [0, 7, 9999]) finite(toSvg(renderSymbol({ ...spec, mark: { type: "geo", kind, seed } }, kit)));
   });
   it("aguenta nomes difíceis", () => { for (const name of ["A", "7", "É", "Açaí & Cia.", "Supercalifragilisticexpialidoce do Zé Joã", "日本", "🍕🍕", "<script>alert(1)</script>"]) for (const layout of LAYOUTS) { const s = toSvg(renderLogo({ ...spec, name, layout }, kit)); finite(s); expect(s).not.toMatch(/<script|<text|<image|href/); } });
+  it("emoji e outros alfabetos não viram quadrado no logo", () => {
+    for (let c = 0x20; c < 0x2100; c++) { const ch = String.fromCodePoint(c).normalize("NFC"); if (ch.trim() && limpa(ch)) for (const f of FONTS) expect(kit.fonts.get(f.id)!.charToGlyph(ch).index, `${f.id} U+${c.toString(16)}`).toBeGreaterThan(0); }
+    expect(limpa("Zé 🍕 Pizza")).toBe("Zé Pizza"); expect(limpa("Ac\u0327ai\u0301")).toBe("Açaí"); expect(semLetra("Família 👨‍👩‍👧 ❤️")).toEqual(["👨", "👩", "👧", "❤"]); expect(semLetra("Açaí & Cia. 20/20")).toEqual([]);
+    for (const layout of LAYOUTS) expect(toSvg(renderLogo({ ...spec, name: "Zé 🍕 Pizza", layout }, kit))).toBe(toSvg(renderLogo({ ...spec, name: "Zé Pizza", layout }, kit)));
+  });
+  it("desenho em duas cores não vira mancha quando a segunda cor não aparece", () => {
+    const s = { ...spec, mark: { type: "icon", id: "brain", look: "duo" } as const, shape: "circle" as const, layout: "stacked" as const, colors: { primary: "#138f93", accent: "#138f90", text: "#111111", bg: "#ffffff" } };
+    expect(renderSymbol(s, kit).items).toHaveLength(2);
+  });
   it("não quebra com símbolo que não existe", () => finite(toSvg(renderLogo({ ...spec, mark: { type: "icon", id: "nao-existe", look: "duo" } }, kit))));
   it("faz todas as aplicações", () => { for (const k of APP_KINDS) finite(toSvg(renderApp(k, spec, kit))); });
   it("em uma cor usa só uma cor", () => { for (const layout of LAYOUTS) for (const [v, c] of [["black", "#000000"], ["white", "#ffffff"]] as const) { const cores = new Set(renderLogo({ ...spec, layout, shape: "circle" }, kit, { variant: v }).items.map((i) => i.fill.toLowerCase())); expect([...cores].filter((x) => x !== "#000000" && x !== "#ffffff"), `${layout} ${v}`).toEqual([]); expect(cores.has(c)).toBe(true); } });
@@ -86,6 +96,13 @@ describe("nichos", () => {
       const a = understand(texto), ids = propose({ ...toBrief({ ...a, name: a.name ?? "Aurora" }), about: texto }, 12).flatMap((s) => (s.mark.type === "icon" ? [s.mark.id] : []));
       expect(ids, texto).toContain(ramo); for (const f of fora) expect(ids, texto).not.toContain(f);
     }
+  });
+  it("palavra de outro ramo não troca o símbolo", () => {
+    const de = (name: string, purpose: string, tagline: string) => propose({ ...emptyBrief(), name, tagline, purpose }, 12).flatMap((s) => (s.mark.type === "icon" ? [s.mark.id] : []));
+    for (const x of ["engine", "wrench", "van", "car"]) expect(de("Oficina do Saber", "escola", "reforço escolar")).not.toContain(x);
+    expect(de("Oficina do João", "loja", "")).toContain("engine");
+    expect(de("Comunidade Farol", "igreja", "fé e acolhimento")).not.toContain("quotes");
+    expect(matchIcons("sou advogada", 3)).toContain("scales"); expect(matchIcons("psicóloga infantil", 5)).toContain("brain");
   });
   it("palavra curta não casa por engano", () => { expect(nicheOf("quero algo barato")).toBeUndefined(); expect(nicheOf("canela e cia")).toBeUndefined(); expect(nicheOf("um bar na esquina")?.icons).toContain("beer-stein"); });
 });

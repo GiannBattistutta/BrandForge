@@ -4,7 +4,7 @@ const csp = ["default-src 'self'", `script-src 'self' 'unsafe-inline'${dev ? " '
 export default {
   devIndicators: false,
   poweredByHeader: false,
-  serverExternalPackages: ["sharp", "@libsql/client"],
+  serverExternalPackages: ["sharp", "@libsql/client", "paper"],
   outputFileTracingIncludes: { "/api/**": ["./public/fonts/*.woff", "./public/kit/icons.json"] },
   async headers() {
     return [

@@ -10,11 +10,14 @@ import { serverKit } from "@/engine/server-kit";
 import { textItems, textWidth } from "@/engine/text";
 import { FONTS, type LogoSpec } from "@/engine/types";
 import { plain } from "@/engine/search";
+import { vazar } from "./vazar";
 import { covers, samplePolicy, type PackageId, type Tier } from "@/lib/plans";
 
 const MM = 72 / 25.4;
 export const slug = (s: string) => plain(s).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "marca";
 const svg = (s: Scene, w?: number) => Buffer.from(toSvg(s, w ? ` width="${w}" height="${Math.round((w * s.h) / s.w)}"` : ""));
+/** Versões de uma cor saem vazadas; as coloridas, como o motor desenha. */
+const version = (s: LogoSpec, v: Variant) => { const r = renderLogo(s, serverKit(), { variant: v }); return v === "black" ? vazar(r, "#000000") : v === "white" ? vazar(r, "#ffffff") : r; };
 const png = (s: Scene, w: number) => sharp(svg(s, w)).png().toBuffer();
 
 function draw(page: import("pdf-lib").PDFPage, items: Item[], k: number, H: number, ox = 0, oy = 0) {
@@ -88,8 +91,8 @@ export const FILES: FileDef[] = [
   { id: "logo-svg", path: "logo/logo.svg", label: "Logo para gráfica (SVG)", need: "logo", type: "image/svg+xml", make: async (s) => svg(renderLogo(s, serverKit())) },
   { id: "logo-pdf", path: "logo/logo.pdf", label: "Logo para gráfica (PDF)", need: "logo", type: "application/pdf", make: (s) => scenePdf(renderLogo(s, serverKit()), 120, s.name) },
   ...V.flatMap(([v, f, t]): FileDef[] => [
-    { id: `logo-${v}-png`, path: `versoes/logo-${f}.png`, label: `Logo ${t} (PNG)`, need: "identidade", type: "image/png", make: (s) => png(renderLogo(s, serverKit(), { variant: v }), 3000) },
-    { id: `logo-${v}-svg`, path: `versoes/logo-${f}.svg`, label: `Logo ${t} (SVG)`, need: "identidade", type: "image/svg+xml", make: async (s) => svg(renderLogo(s, serverKit(), { variant: v })) },
+    { id: `logo-${v}-png`, path: `versoes/logo-${f}.png`, label: `Logo ${t} (PNG)`, need: "identidade", type: "image/png", make: async (s) => png(version(s, v), 3000) },
+    { id: `logo-${v}-svg`, path: `versoes/logo-${f}.svg`, label: `Logo ${t} (SVG)`, need: "identidade", type: "image/svg+xml", make: async (s) => svg(version(s, v)) },
   ]),
   { id: "simbolo-png", path: "simbolo/simbolo.png", label: "Só o símbolo (PNG)", need: "identidade", type: "image/png", make: (s) => png(renderSymbol(s, serverKit()), 2000) },
   { id: "simbolo-svg", path: "simbolo/simbolo.svg", label: "Só o símbolo (SVG)", need: "identidade", type: "image/svg+xml", make: async (s) => svg(renderSymbol(s, serverKit())) },

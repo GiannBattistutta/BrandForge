@@ -1,6 +1,6 @@
 import { contrast, ensureContrast, hexToOklch, oklch } from "./color";
 import { rng } from "./marks";
-import { BALLS, matchIcons } from "./search";
+import { BALLS, matchIcons, noSentido } from "./search";
 import { nicheOf } from "./niches";
 import { SCRIPT_FONTS } from "./logo";
 import { HUES, purpose } from "./purposes";
@@ -57,7 +57,7 @@ export function propose(brief: Brief, count = 12, round = 0): LogoSpec[] {
   const styles = brief.styles.length ? brief.styles : usual;
   const others = usual.filter((s) => !styles.includes(s));
   // Primeiro o que a pessoa pediu, depois o que combina com as palavras dela, depois o repertório da finalidade.
-  const near = matchIcons(`${brief.tagline} ${brief.name} ${brief.about ?? ""}`, 6);
+  const near = matchIcons(noSentido(`${brief.tagline} ${brief.name} ${brief.about ?? ""}`, p.id), 6);
   const wanted = [...new Set([...brief.icons, ...near])];
   const icons = niche ? [...new Set([...wanted, ...niche.icons])] : wanted.length >= 3 ? wanted : [...wanted, ...shuffle(p.icons.filter((i) => !wanted.includes(i) && !(wanted.some((w) => BALLS.has(w)) && BALLS.has(i))))];
   const colors = brief.colors.length ? brief.colors : shuffle((niche?.hues ?? p.hues).map((h) => HUES.reduce((a, b) => (Math.abs(b.h - h) < Math.abs(a.h - h) && b.c > 0.1 ? b : a)).id));

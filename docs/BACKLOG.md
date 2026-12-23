@@ -4,11 +4,10 @@ O agente da noite escolhe daqui, de cima para baixo, e acrescenta o que encontra
 
 ## Importante
 - Mostrar o app a 3 pessoas que nunca o viram e anotar onde travam (depende da pessoa dona).
-- Olhar 12 opções de cada tipo de logo (loja, time, casamento, igreja, pet...) e corrigir combinações feias, símbolo sem relação e texto apertado.
-- Nomes difíceis: muito longos, uma letra, acentos, números, emoji. Ver em todas as montagens.
-- Preto e branco com fundo transparente: em selo e forma cheia, vazar o desenho de verdade em vez de pintar na outra cor. Importa para carimbo, bordado e vinil.
+- Olhar 12 opções dos tipos que faltam (loja, comida, beleza, canal, música, evento, app, ONG, profissional, pessoal) e corrigir combinações feias, símbolo sem relação e texto apertado. Escola, igreja, time, casal, pet e saúde já foram vistos em 23/12.
+- Pet: banho e tosa recebe cavalo e passarinho. Preferir cachorro, gato e pata.
+- Frase fica muito pequena embaixo de nome comprido (ver "Associação dos Moradores" em `qa/nomes.ts`).
 - Teclado e leitor de tela: percorrer entrevista, editor e janela de baixar.
-- Voltar do navegador no meio da entrevista não pode perder respostas.
 
 ## Bom ter
 - Link público para amigos votarem entre duas ou três opções.
