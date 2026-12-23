@@ -81,18 +81,18 @@ async function guidePdf(spec: LogoSpec) {
 }
 
 type FileDef = { id: string; path: string; label: string; need: PackageId; type: string; make: (s: LogoSpec) => Promise<Uint8Array> };
-const V: [Variant, string, string][] = [["dark", "fundo-contrario", "fundo contrário"], ["black", "preto", "preto"], ["white", "branco", "branco"]];
+const V: [Variant, string, string][] = [["dark", "fundo-contrario", "para outro fundo"], ["black", "preto", "todo preto"], ["white", "branco", "todo branco"]];
 const app = (kind: AppKind): FileDef => ({ id: kind, path: `aplicacoes/${kind}.png`, label: APPS[kind].label, need: kind === "avatar" || kind === "favicon" ? "identidade" : "kit", type: "image/png", make: async (s) => png(renderApp(kind, s, serverKit()), APPS[kind].w) });
 export const FILES: FileDef[] = [
-  { id: "logo-png", path: "logo/logo.png", label: "Logo em PNG", need: "logo", type: "image/png", make: (s) => png(renderLogo(s, serverKit()), 3000) },
-  { id: "logo-svg", path: "logo/logo.svg", label: "Logo em SVG", need: "logo", type: "image/svg+xml", make: async (s) => svg(renderLogo(s, serverKit())) },
-  { id: "logo-pdf", path: "logo/logo.pdf", label: "Logo em PDF", need: "logo", type: "application/pdf", make: (s) => scenePdf(renderLogo(s, serverKit()), 120, s.name) },
+  { id: "logo-png", path: "logo/logo.png", label: "Logo em imagem (PNG)", need: "logo", type: "image/png", make: (s) => png(renderLogo(s, serverKit()), 3000) },
+  { id: "logo-svg", path: "logo/logo.svg", label: "Logo para gráfica (SVG)", need: "logo", type: "image/svg+xml", make: async (s) => svg(renderLogo(s, serverKit())) },
+  { id: "logo-pdf", path: "logo/logo.pdf", label: "Logo para gráfica (PDF)", need: "logo", type: "application/pdf", make: (s) => scenePdf(renderLogo(s, serverKit()), 120, s.name) },
   ...V.flatMap(([v, f, t]): FileDef[] => [
-    { id: `logo-${v}-png`, path: `versoes/logo-${f}.png`, label: `Logo ${t}, PNG`, need: "identidade", type: "image/png", make: (s) => png(renderLogo(s, serverKit(), { variant: v }), 3000) },
-    { id: `logo-${v}-svg`, path: `versoes/logo-${f}.svg`, label: `Logo ${t}, SVG`, need: "identidade", type: "image/svg+xml", make: async (s) => svg(renderLogo(s, serverKit(), { variant: v })) },
+    { id: `logo-${v}-png`, path: `versoes/logo-${f}.png`, label: `Logo ${t} (PNG)`, need: "identidade", type: "image/png", make: (s) => png(renderLogo(s, serverKit(), { variant: v }), 3000) },
+    { id: `logo-${v}-svg`, path: `versoes/logo-${f}.svg`, label: `Logo ${t} (SVG)`, need: "identidade", type: "image/svg+xml", make: async (s) => svg(renderLogo(s, serverKit(), { variant: v })) },
   ]),
-  { id: "simbolo-png", path: "simbolo/simbolo.png", label: "Símbolo em PNG", need: "identidade", type: "image/png", make: (s) => png(renderSymbol(s, serverKit()), 2000) },
-  { id: "simbolo-svg", path: "simbolo/simbolo.svg", label: "Símbolo em SVG", need: "identidade", type: "image/svg+xml", make: async (s) => svg(renderSymbol(s, serverKit())) },
+  { id: "simbolo-png", path: "simbolo/simbolo.png", label: "Só o símbolo (PNG)", need: "identidade", type: "image/png", make: (s) => png(renderSymbol(s, serverKit()), 2000) },
+  { id: "simbolo-svg", path: "simbolo/simbolo.svg", label: "Só o símbolo (SVG)", need: "identidade", type: "image/svg+xml", make: async (s) => svg(renderSymbol(s, serverKit())) },
   { id: "guia", path: "guia-da-marca.pdf", label: "Guia da marca", need: "identidade", type: "application/pdf", make: guidePdf },
   app("avatar"), app("favicon"),
   ...(["post", "story", "capa", "cartao", "verso", "assinatura", "adesivo", "etiqueta", "appicon"] as AppKind[]).map(app),

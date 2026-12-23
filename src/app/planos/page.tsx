@@ -3,7 +3,7 @@ import { Pacotes, Pro } from "@/components/Precos";
 import { FREE_PROJECTS } from "@/lib/plans";
 export const metadata = { title: "Preços" };
 export default function Planos() {
-  return <div className="larga"><div className="cabeca"><h1>Quanto custa</h1><p className="suave">Criar, comparar e ajustar é grátis, com até {FREE_PROJECTS} rascunhos salvos. Você paga por marca, uma vez só.</p>
+  return <div className="larga"><div className="cabeca"><h1>Quanto custa</h1><p className="suave">Criar, comparar e ajustar é grátis, com até {FREE_PROJECTS} rascunhos salvos. Você paga por logo, uma vez só.</p>
     <p><Link href="/criar" className="bt forte">Criar logo</Link></p></div>
     <Pacotes /><Pro />
     <section className="sec texto"><h2>Perguntas comuns</h2>

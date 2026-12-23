@@ -5,16 +5,16 @@ export type PackageId = "logo" | "identidade" | "kit";
 export type Tier = "gratis" | PackageId | "pro";
 /** Preços em centavos. Compra avulsa por marca; os pacotes são cumulativos. */
 export const PACKAGES: Record<PackageId, { label: string; cents: number; lead: string; items: string[] }> = {
-  logo: { label: "Logo", cents: 1990, lead: "Para começar a usar hoje", items: ["PNG grande, fundo transparente", "SVG e PDF para gráfica, com letras em curvas", "Ajustes ilimitados nesta marca"] },
-  identidade: { label: "Identidade", cents: 3490, lead: "Para usar em qualquer fundo", items: ["Tudo do Logo", "Versões clara, escura, preta e branca", "Símbolo separado, foto de perfil e ícone de site", "Guia da marca em PDF com cores e letras"] },
-  kit: { label: "Kit completo", cents: 4990, lead: "Para divulgar e imprimir", items: ["Tudo da Identidade", "Post, story e capa do YouTube", "Cartão de visita e assinatura de e-mail", "Adesivo redondo, etiqueta e ícone de app"] },
+  logo: { label: "Logo", cents: 1990, lead: "Só o logo, para começar a usar hoje", items: ["Imagem grande, sem fundo (PNG)", "Arquivos para a gráfica (SVG e PDF)", "Mude cor e letra depois, sem pagar de novo"] },
+  identidade: { label: "Identidade", cents: 3490, lead: "O logo certo para cada lugar", items: ["Tudo do pacote Logo", "Versões para fundo claro, escuro, preto e branco", "Foto de perfil, ícone de site e símbolo separado", "Guia com as suas cores e letras (PDF)"] },
+  kit: { label: "Kit completo", cents: 4990, lead: "Tudo pronto para postar e imprimir", items: ["Tudo do pacote Identidade", "Post, story e capa do YouTube", "Cartão de visita e assinatura de e-mail", "Adesivo, etiqueta e ícone de app"] },
 };
 export const PACKAGE_IDS = Object.keys(PACKAGES) as PackageId[];
 export const PRO = {
   mensal: { label: "Pro mensal", cents: 5990, interval: "month" as const, per: "por mês" },
   anual: { label: "Pro anual", cents: 49900, interval: "year" as const, per: "por ano" },
 };
-export const PRO_ITEMS = ["Kit completo em todas as marcas", "Marcas ilimitadas", "Para quem cria para clientes ou tem vários projetos", "Cancele pela sua conta, sem falar com ninguém"];
+export const PRO_ITEMS = ["Kit completo em todos os seus logos", "Quantos logos quiser", "Para quem cria para clientes ou tem vários projetos", "Cancele pela sua conta, sem falar com ninguém"];
 export const FREE_PROJECTS = 5;
 
 export const brl = (cents: number) => (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });

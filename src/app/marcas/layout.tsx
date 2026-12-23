@@ -1,2 +1,2 @@
-export const metadata = { title: "Minhas marcas" };
+export const metadata = { title: "Meus logos" };
 export default ({ children }: { children: React.ReactNode }) => children;

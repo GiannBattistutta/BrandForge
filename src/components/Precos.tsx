@@ -10,7 +10,7 @@ export function Pacotes({ tier = "gratis", onBuy, busy }: { tier?: Tier; onBuy?:
     return <section key={id} className={`pacote${id === "identidade" ? " dest" : ""}`} aria-label={`Pacote ${p.label}`}>
       <div><h3>{p.label}</h3><p className="suave">{p.lead}</p></div>
       <p className="preco">{have ? "Seu" : brl(cents)}</p>
-      <p className="pequeno suave">{have ? "Já liberado nesta marca" : tier === "gratis" ? "Pagamento único, por marca" : "Só a diferença do que você já pagou"}</p>
+      <p className="pequeno suave">{have ? "Já liberado neste logo" : tier === "gratis" ? "Você paga uma vez só, por logo" : "Só a diferença do que você já pagou"}</p>
       {onBuy && !have && <button className={`bt toda ${id === "identidade" ? "forte" : ""}`} disabled={!!busy} onClick={() => onBuy(id)}>{busy === id ? "Abrindo pagamento…" : `Comprar ${p.label}`}</button>}
       <ul className="lista">{p.items.map((t) => <li key={t}>{t}</li>)}</ul>
     </section>;

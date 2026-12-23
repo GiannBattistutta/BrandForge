@@ -15,6 +15,16 @@ Leia `docs/ESTADO.md` primeiro. Produto em português do Brasil, com frases curt
 ## Aparência
 Garrafa #0b3d2e, manga #ffb22e, céu #cfe6f5, branco. Só Bricolage Grotesque. Logos aparecem como adesivos recortados. Botão diz a ação. Sem rótulos em maiúsculas, sem degradê, sem setas em botões.
 
+## Fácil de entender (pedido da pessoa dona)
+Pense em quem nunca fez um logo e está no celular.
+- Um botão escuro por tela: o próximo passo. O resto é contorno ou texto.
+- Pergunte só o indispensável. O opcional fica recolhido ("Mais ajustes", "Quero escolher...").
+- Palavra comum antes do termo técnico: "Logo para gráfica (PDF)". Agrupe por uso, não por formato.
+- Tudo que se toca parece botão. Ícone sem texto só para guardar, apagar e refazer.
+- Sempre há como voltar e desfazer sem perder o que foi feito.
+- Editor abre em "Rápido": reagir a uma versão pronta é mais fácil do que configurar.
+- Diga "logo", não "marca", "projeto" ou "rascunho".
+
 ## Limites
 - Nunca envie ao GitHub (push), publique, gaste, crie contas externas ou mexa em chaves sem pedido da pessoa dona do projeto. O repositório é público.
 - Não leia nem copie `.env.local` para nenhum lugar versionado.

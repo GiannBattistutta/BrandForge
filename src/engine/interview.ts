@@ -75,6 +75,8 @@ export function nextQuestion(a: Answers): QuestionId | null {
   if (a.bother && (a.duels?.length ?? 0) < DUELS) return "duel";
   return QUESTIONS.find((q) => (!q.when || q.when(a)) && !q.done(a))?.id ?? null;
 }
+/** Total de telas do caminho comum, para dizer quantas faltam. */
+export const STEPS = QUESTIONS.filter((q) => !["bother", "tie", "duel"].includes(q.id)).length + DUELS;
 export const progress = (a: Answers) => {
   const base = QUESTIONS.filter((q) => !["bother", "tie", "duel"].includes(q.id));
   const n = base.filter((q) => q.done(a)).length + Math.min(DUELS, a.duels?.length ?? 0);
@@ -88,7 +90,7 @@ export function toBrief(a: Answers): Brief {
 export function explain(a: Answers): string {
   const [x, y] = toBrief(a).styles;
   const feel = (a.feel ?? []).map((f) => FEELS.find((q) => q.id === f)?.label.toLocaleLowerCase("pt-BR")).filter(Boolean).join(" e ");
-  return `Suas escolhas apontam para ${STYLES[x].label.toLocaleLowerCase("pt-BR")}${y ? `, com um pouco de ${STYLES[y].label.toLocaleLowerCase("pt-BR")}` : ""}${feel ? `, para passar ${feel}` : ""}. A cada seis opções, uma foge disso de propósito, para você comparar.`;
+  return `Você gostou de um jeito ${STYLES[x].label.toLocaleLowerCase("pt-BR")}${y ? `, um pouco ${STYLES[y].label.toLocaleLowerCase("pt-BR")}` : ""}${feel ? `, que passe ${feel}` : ""}.`;
 }
 
 const STYLE_WORDS: Record<StyleId, string[]> = {

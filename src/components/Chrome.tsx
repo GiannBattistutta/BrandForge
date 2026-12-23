@@ -20,7 +20,7 @@ export function Topo() {
       <Link href="/" className="marca"><Simbolo />BrandForge</Link>
       <nav aria-label="Principal">
         <Link href="/planos">Preços</Link>
-        <Link href="/marcas">Minhas marcas</Link>
+        <Link href="/marcas">Meus logos</Link>
         {me ? <Link href="/conta">Conta</Link> : <Link href="/entrar">Entrar</Link>}
         <Link href="/criar" className="bt forte mini sempre">Criar logo</Link>
       </nav>
@@ -29,6 +29,6 @@ export function Topo() {
 }
 export function Barra() {
   const path = usePathname();
-  const it = [["/", "Início", I.inicio], ["/criar", "Criar", I.criar], ["/marcas", "Marcas", I.marcas], ["/conta", "Conta", I.conta]] as const;
+  const it = [["/", "Início", I.inicio], ["/criar", "Criar", I.criar], ["/marcas", "Meus logos", I.marcas], ["/conta", "Conta", I.conta]] as const;
   return <nav className="barra" aria-label="Atalhos">{it.map(([h, t, d]) => <Link key={h} href={h} aria-current={path === h ? "page" : undefined}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>{t}</Link>)}</nav>;
 }

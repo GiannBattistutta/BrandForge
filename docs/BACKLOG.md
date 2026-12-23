@@ -3,6 +3,7 @@
 O agente da noite escolhe daqui, de cima para baixo, e acrescenta o que encontrar. Feito: apagar a linha e anotar no diário do ESTADO.
 
 ## Importante
+- Mostrar o app a 3 pessoas que nunca o viram e anotar onde travam (depende da pessoa dona).
 - Olhar 12 opções de cada tipo de logo (loja, time, casamento, igreja, pet...) e corrigir combinações feias, símbolo sem relação e texto apertado.
 - Nomes difíceis: muito longos, uma letra, acentos, números, emoji. Ver em todas as montagens.
 - Preto e branco com fundo transparente: em selo e forma cheia, vazar o desenho de verdade em vez de pintar na outra cor. Importa para carimbo, bordado e vinil.

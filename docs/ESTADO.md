@@ -1,7 +1,7 @@
 # Estado (22/12/2026)
 
 ## Funciona e foi conferido
-- Início, criar, entrevista completa, 12 opções, editor (texto, símbolo, letra, montagem, cores, pedir por escrito), logo em uso, dados do cartão.
+- Início, criar, entrevista completa, 12 opções, editor (rápido, nome, símbolo, cores, letra, formato), logo na prática, dados do cartão.
 - Conta: criar, entrar, salvar, exportar dados e apagar. Marcas salvas.
 - Compra simulada de pacote, upgrade pela diferença e Pro. Arquivos: PNG, SVG, PDF, guia da marca, cartão com sangria, ZIP.
 - Celular em 375 px. App instalável e abre sem internet (conferido no Chrome; o painel embutido do Claude bloqueia service worker, e isso não é defeito do app).
@@ -20,3 +20,4 @@ Sem falha conhecida grave, `npm run check` e `qa/api.mjs` passando, telas boas e
 
 ## Diário
 - 22/12/2026: primeira versão completa.
+- 22/12/2026: telas simplificadas. Etapas numeradas, aba Rápido, controles finos recolhidos, arquivos agrupados por uso, "Mudar minhas respostas" não apaga mais a entrevista. Ainda sem teste com pessoas de verdade.

@@ -11,7 +11,7 @@ export type AppKind = (typeof APP_KINDS)[number];
 export const APPS: Record<AppKind, { label: string; w: number; h: number; file: boolean; note: string }> = {
   avatar: { label: "Foto de perfil", w: 1080, h: 1080, file: true, note: "Instagram, WhatsApp e TikTok" },
   cartao: { label: "Cartão de visita", w: 1080, h: 600, file: true, note: "90 × 50 mm" },
-  verso: { label: "Verso do cartão", w: 1080, h: 600, file: true, note: "Preencha seus dados em Texto" },
+  verso: { label: "Verso do cartão", w: 1080, h: 600, file: true, note: "Preencha seus dados em Nome" },
   capa: { label: "Capa do YouTube", w: 2560, h: 1440, file: true, note: "Logo dentro da área segura" },
   post: { label: "Post de abertura", w: 1080, h: 1350, file: true, note: "Instagram 4:5" },
   story: { label: "Story", w: 1080, h: 1920, file: true, note: "Instagram e status do WhatsApp" },
