@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { act } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { abrir, ate, defeitos, digita, espera, fechar, foto, nav, texto, toca } from "./navegador";
 import { Barra, Topo } from "@/components/Chrome";
@@ -6,6 +7,7 @@ import Tipos from "@/app/logo-para/page";
 import Pagina, { generateMetadata, generateStaticParams } from "@/app/logo-para/[tipo]/page";
 import * as desenhos from "@/app/logo-para/[tipo]/desenho/[nome]/route";
 import Entrevista from "@/app/entrevista/page";
+import { Hero } from "@/components/Hero";
 import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
 import { nicheOf } from "@/engine/niches";
@@ -85,6 +87,16 @@ describe("páginas por tipo de logo", () => {
   it("quem corrige para o que é não leva os símbolos da página de onde veio", async () => {
     local.set("answers", { about: "barbearia", purpose: "beleza", daPagina: true }); await abrir(<Entrevista />, "/entrevista");
     await toca(/Beleza e moda/); await toca(/Comida e bebida/); expect(local.get("answers")).toMatchObject({ about: "", purpose: "comida" }); expect(local.get("answers")!.daPagina).toBeUndefined();
+  });
+  it("quem abre a finalidade e escolhe a mesma continua com o que a página já sabia", async () => {
+    local.set("answers", { about: "barbearia", purpose: "beleza", daPagina: true }); await abrir(<Entrevista />, "/entrevista");
+    await toca(/Beleza e moda/); await toca(/Beleza e moda/); expect(local.get("answers")).toMatchObject({ about: "barbearia", purpose: "beleza", daPagina: true });
+  });
+  it("no início também: voltar encontra o nome e para o que é", async () => {
+    await abrir(<Hero />); await digita(/^Nome/, "Forno Alto"); const uso = () => document.getElementById("uso") as HTMLSelectElement;
+    await act(async () => { Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")!.set!.call(uso(), "comida"); uso().dispatchEvent(new Event("change", { bubbles: true })); });
+    const estado = history.state; await abrir(<Hero />); expect(campo()).toBe(""); expect(uso().value).toBe("");
+    await abrir(<Hero />, "/", estado); await ate(() => campo() === "Forno Alto"); expect(uso().value).toBe("comida");
   });
 });
 describe("o que o Google pode ver", () => {

@@ -137,7 +137,7 @@ export default function Editor() {
     // Com internet lenta a resposta pode chegar em outra tela: ninguém é tirado de onde está.
     const entrar = () => { if (viva.current) nav.push(`/entrar?volta=${encodeURIComponent(id ? `/editor?p=${id}&${para}=1` : `/editor?${para}=1`)}`); return null; };
     if (id) { const e = dirty.current ? await save(spec, id) : null; if (!e) return id; if (e.status === 401) return entrar(); throw e; }
-    local.set("draft", spec);
+    local.set("draft", spec); if (inicio) local.set("base", inicio);
     // Quem diz se há conta aberta é o servidor (401). Uma falha de rede não pode mandar quem já entrou para o login.
     // Dois toques seguidos esperam a mesma resposta, em vez de criar dois logos iguais.
     return (criando.current ??= (async () => {

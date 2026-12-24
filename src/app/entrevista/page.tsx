@@ -58,7 +58,7 @@ export default function Entrevista() {
     const n = { ...a!, ...p }, era = [a!, ...[...past].reverse()].find((x) => x.purpose)?.purpose;
     // Trocar a finalidade muda os pares de comparação; as escolhas antigas deixam de valer.
     if (p.purpose && era && p.purpose !== era) { delete n.duels; delete n.tie; delete n.bother; if (!p.icons) delete n.icons; }
-    if (n.daPagina && (p.about !== undefined || (p.purpose && p.purpose !== a!.purpose))) { if (p.about === undefined) n.about = ""; delete n.daPagina; }
+    if (n.daPagina && (p.about !== undefined || (p.purpose && p.purpose !== era))) { if (p.about === undefined) n.about = ""; delete n.daPagina; }
     local.set("answers", n);
     if (!nextQuestion(n)) { local.set("brief", toBrief(n)); local.set("round", 0);
       // O voltar das opções encontra esta pergunta com a escolha nova, não com a antiga.

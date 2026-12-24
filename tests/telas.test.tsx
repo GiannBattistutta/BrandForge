@@ -255,6 +255,8 @@ describe("editor", () => {
   it("outra aba trocou de logo: comparar continua mostrando o começo deste", async () => {
     const [s] = propose(brief, 1), [outro] = propose({ ...brief, name: "Barbearia Sol" }, 1); local.set("base", s); await abre(s);
     local.set("draft", outro); local.set("base", outro); await toca("Outras cores"); expect(local.get("draft")!.name).toBe(s.name); expect(local.get("base")).toEqual(s);
+    // Sem conta e sem mexer em mais nada, pedir para guardar também leva o começo certo.
+    local.set("draft", outro); local.set("base", outro); await toca(/^Guardar/); expect(local.get("draft")!.name).toBe(s.name); expect(local.get("base")).toEqual(s);
   });
   it("as abas andam com as setas", async () => { await abre(); acha("Rápido", "[role=tab]").focus(); await tecla("ArrowRight"); expect(document.activeElement?.textContent).toBe("Nome"); await tecla("End"); expect(document.activeElement?.textContent).toBe("Formato"); await tecla("ArrowRight"); expect(document.activeElement?.textContent).toBe("Rápido"); });
   it("o teste acha o defeito e o botão conserta", async () => {
