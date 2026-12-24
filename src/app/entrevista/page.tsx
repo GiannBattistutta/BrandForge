@@ -2,7 +2,8 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Logo } from "@/components/Logo";
-import { BOTHERS, DUELS, FEELS, nameIdeas, nextDuel, nextQuestion, progress, ranked, STEPS, tagIdeas, toBrief, understand, type Answers, type Duel } from "@/engine/interview";
+import { BOTHERS, DUELS, FEELS, nextDuel, nextQuestion, progress, ranked, STEPS, tagIdeas, toBrief, understand, type Answers, type Duel } from "@/engine/interview";
+import { nameIdeas } from "@/engine/nomes";
 import { propose } from "@/engine/propose";
 import { HUES, PURPOSES, purpose, STYLES } from "@/engine/purposes";
 import type { LogoSpec, StyleId } from "@/engine/types";
@@ -14,6 +15,8 @@ import { api, local } from "@/lib/client";
 type Passo = { past: Answers[]; a: Answers; abre?: Pergunta | null };
 /** Resposta já sabida que a pessoa tocou para mudar: essa pergunta abre na hora, fora da ordem. */
 type Pergunta = "purpose" | "name" | "feel" | "colors";
+/** Em algumas finalidades a palavra que falta é sempre a mesma. */
+const PALAVRA: Record<string, string> = { casal: "Ex.: Bia e Caio", pessoal: "Ex.: o sobrenome", profissional: "Ex.: seu nome e sobrenome", evento: "Ex.: o nome de quem faz a festa" };
 const ABERTAS: readonly string[] = ["purpose", "name", "feel", "colors"] satisfies Pergunta[];
 const guardado = (): Passo | undefined => history.state?.bf;
 
@@ -22,7 +25,7 @@ const Titulo = ({ r, d, children }: { r: React.Ref<HTMLHeadingElement>; d?: stri
 
 export default function Entrevista() {
   const nav = useRouter();
-  const [past, setPast] = useState<Answers[]>([]), [a, setA] = useState<Answers | null>(null), [text, setText] = useState(""), [multi, setMulti] = useState<string[]>([]), [busy, setBusy] = useState(false), [err, setErr] = useState(""), [ideas, setIdeas] = useState(-1), [abre, setAbre] = useState<Pergunta | null>(null);
+  const [past, setPast] = useState<Answers[]>([]), [a, setA] = useState<Answers | null>(null), [text, setText] = useState(""), [multi, setMulti] = useState<string[]>([]), [busy, setBusy] = useState(false), [err, setErr] = useState(""), [ideas, setIdeas] = useState(-1), [palavra, setPalavra] = useState(""), [abre, setAbre] = useState<Pergunta | null>(null);
   /** Conta os passos dados: a leitura do texto que chega depois de a pessoa seguir em frente é descartada. */
   const vez = useRef(0), contou = useRef("");
   const head = useRef<HTMLHeadingElement>(null);
@@ -102,8 +105,6 @@ export default function Entrevista() {
   const known = ([["purpose", a.purpose && purpose(a.purpose).label], ["name", a.name], ["feel", a.feel?.map((f) => FEELS.find((x) => x.id === f)?.label).join(" e ")], ["colors", a.colors?.map((c) => HUES.find((h) => h.id === c)?.label).join(", ")]] as const).filter(([k, v]) => v && k !== q);
   return <div className="estreita entrevista">
     <div className="linha" style={{ flexWrap: "nowrap" }}>{past.length > 0 && <button className="bt mini leve" onClick={back}>Voltar</button>}<div className="trilho" style={{ flex: 1 }} role="progressbar" aria-label="Progresso" aria-valuenow={Math.round(progress(a) * 100)} aria-valuemin={0} aria-valuemax={100}><i style={{ transform: `scaleX(${Math.max(0.04, progress(a))})` }} /></div><span className="suave pequeno">{left > 6 ? "Leva uns 2 minutos" : left > 1 ? `Faltam ${left}` : "Última"}</span></div>
-    {known.length > 0 && <div className="entendi"><span className="suave pequeno">Já sei, toque para mudar:</span>{known.map(([k, v]) => <button key={k} onClick={() => forget(k)} aria-label={`Mudar ${v}`}>{v}</button>)}
-      <button className="zera" onClick={() => { contou.current = ""; go({}); }}>Começar de novo</button></div>}
 
     {q === "about" && <form className="pilha" onSubmit={(e) => { e.preventDefault(); void tell(); }}><Titulo r={head}>Para o que é o logo? Conte do seu jeito.</Titulo>
       <div className="campo"><label htmlFor="x">Uma frase já ajuda</label><textarea id="x" value={text} maxLength={800} aria-invalid={!!err || undefined} aria-describedby={err ? "x-e" : undefined} onChange={(e) => { setText(e.target.value); contou.current = e.target.value; setErr(""); }} placeholder="Ex.: faço brigadeiro em casa, chama Doce Afeto, queria algo delicado" />{err && <p className="erro" id="x-e" role="alert">{err}</p>}</div>
@@ -114,7 +115,10 @@ export default function Entrevista() {
     {q === "name" && <form className="pilha" onSubmit={(e) => { e.preventDefault(); if (limpa(text)) put({ name: text.trim() }); else { setErr("Escreva o nome com letras ou números, ou peça ideias."); document.getElementById("nm")?.focus(); } }}><Titulo r={head}>Qual nome vai no logo?</Titulo>
       <div className="campo"><label htmlFor="nm">Escreva como quer que apareça</label><input id="nm" value={text} maxLength={40} autoComplete="off" aria-invalid={!!err || undefined} aria-describedby={err ? "nm-e" : undefined} onChange={(e) => { setText(e.target.value); setErr(""); }} />{err && <p className="erro" id="nm-e" role="alert">{err}</p>}<SemLetra t={text} /></div>
       <div className="linha"><button className="bt forte">Usar este nome</button><button type="button" className="bt leve" onClick={() => setIdeas(ideas + 1)}>{ideas < 0 ? "Ainda não tenho nome" : "Outras ideias"}</button></div>
-      {ideas >= 0 && <><div className="chips">{nameIdeas(a.purpose ?? "loja", ideas).map((n) => <button key={n} type="button" className="chip" aria-pressed={text === n} onClick={() => { setText(n); setErr(""); }}>{n}</button>)}</div><p className="suave pequeno">São só ideias provisórias. Confira se já existe alguém usando.</p></>}</form>}
+      {ideas >= 0 && <><div className="campo"><label htmlFor="pal">Quer pôr uma palavra sua? (opcional)</label><input id="pal" value={palavra} maxLength={24} autoComplete="off" placeholder={PALAVRA[a.purpose ?? ""] ?? "Ex.: seu nome, sua rua, seu bicho"} onChange={(e) => { setPalavra(e.target.value); setIdeas(0); }}
+          onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }} /></div>
+        <div className="chips" role="group" aria-label="Ideias de nome">{nameIdeas(a.purpose ?? "loja", a.about, palavra, ideas).map((n) => <button key={n} type="button" className="chip" aria-pressed={text === n} onClick={() => { setText(n); setErr(""); }}>{n}</button>)}</div>
+        <p className="suave pequeno">São só ideias. Antes de usar, procure se já existe alguém com esse nome.</p></>}</form>}
 
     {q === "tagline" && <form className="pilha" onSubmit={(e) => { e.preventDefault(); put({ tagline: text.trim() }); }}><Titulo r={head}>Quer uma frase curta embaixo do nome?</Titulo>
       <div className="campo"><label htmlFor="tg">Frase (opcional)</label><input id="tg" value={text} maxLength={60} autoComplete="off" onChange={(e) => setText(e.target.value)} /><SemLetra t={text} /></div>
@@ -138,5 +142,9 @@ export default function Entrevista() {
     {q === "colors" && <div className="pilha"><Titulo r={head}>Alguma cor em mente?</Titulo><p className="suave">Escolha até três.</p>
       <div className="chips">{HUES.map((h) => <button key={h.id} className="chip" aria-pressed={multi.includes(h.id)} onClick={() => setMulti(multi.includes(h.id) ? multi.filter((x) => x !== h.id) : [...multi, h.id].slice(-3))}><span className="bolinha" aria-hidden="true" style={{ background: h.hex }} />{h.label}</button>)}</div>
       <div className="linha"><button className="bt forte" disabled={!multi.length} onClick={() => put({ colors: multi })}>Ver meus logos</button><button className="bt leve" onClick={() => put({ colors: [] })}>Escolha por mim</button></div></div>}
+
+    {/* Embaixo de propósito: em cima, empurrava a pergunta e escondia o botão nos celulares pequenos. */}
+    {known.length > 0 && <div className="entendi"><span className="suave pequeno">Já sei, toque para mudar:</span>{known.map(([k, v]) => <button key={k} onClick={() => forget(k)} aria-label={`Mudar ${v}`}>{v}</button>)}
+      <button className="zera" onClick={() => { contou.current = ""; go({}); }}>Começar de novo</button></div>}
   </div>;
 }

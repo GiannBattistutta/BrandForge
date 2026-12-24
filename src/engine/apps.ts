@@ -17,7 +17,7 @@ export const APPS: Record<AppKind, { label: string; w: number; h: number; file: 
   post: { label: "Post de abertura", w: 1080, h: 1350, file: true, note: "Instagram 4:5" },
   story: { label: "Story", w: 1080, h: 1920, file: true, note: "Instagram e status do WhatsApp" },
   adesivo: { label: "Adesivo redondo", w: 1200, h: 1200, file: true, note: "Para embalagem e lembrancinha" },
-  etiqueta: { label: "Etiqueta de produto", w: 1200, h: 760, file: true, note: "Espaço para o nome do produto" },
+  etiqueta: { label: "Etiqueta de produto", w: 1200, h: 760, file: true, note: "Com o nome do produto e o seu contato" },
   camiseta: { label: "Camiseta", w: 1000, h: 1000, file: false, note: "Visualização" },
   sacola: { label: "Sacola", w: 1000, h: 1000, file: false, note: "Visualização" },
   fachada: { label: "Fachada", w: 1200, h: 760, file: false, note: "Visualização" },
@@ -92,7 +92,17 @@ export function renderApp(kind: AppKind, spec: LogoSpec, kit: Kit, guide = false
       const s = compact ? 860 : 700;
       return { w, h, bg: null, items: [{ d: circle(600, 600, 590), fill: "#ffffff" }, { d: ring(600, 600, 590, 6), fill: "#d5d8de" }, { d: ring(600, 600, 556, 10), fill: papel.colors.primary }, ...logo(600 - s / 2, 600 - s * 0.36, s, s * 0.72, papel)] };
     }
-    case "etiqueta": return { w, h, bg: null, items: [{ d: rect(0, 0, w, h, 60), fill: light.colors.bg }, { d: rect(0, h - 210, w, 210, 60) + rect(0, h - 210, w, 100), fill: light.colors.primary }, ...logo(230, 80, 740, 400, light), ...(say.product ? label(say.product, Math.min(74, 1500 / say.product.length), 600, h - 80, onColor(light.colors.primary), true) : [])] };
+    case "etiqueta": {
+      // O contato é letra miúda e vai impresso: branco no dourado passa num título, aqui não.
+      const faixa = light.colors.primary, ink = contrast(onColor(faixa), faixa) >= 4.5 || contrast("#16181d", faixa) < 4.5 ? onColor(faixa) : "#16181d", junta = (ts: string[], size: number, cy: number): Item[] => {
+        let x = 0; const its = ts.filter(Boolean).flatMap((t) => { const it = label(t, size, 0, 0, ink), b = boxOf(it), r = place(it, 1, x - b.x, 0); x += b.w + size * 1.3; return r; });
+        if (!its.length) return [];
+        const b = boxOf(its), k = Math.min(1, 1060 / b.w); return place(its, k, 600 - (b.w * k) / 2 - b.x * k, cy);
+      };
+      const contato = [say.phone, say.link], dois = !!say.product && contato.some(Boolean);
+      return { w, h, bg: null, items: [{ d: rect(0, 0, w, h, 60), fill: light.colors.bg }, { d: rect(0, h - 210, w, 210, 60) + rect(0, h - 210, w, 100), fill: light.colors.primary }, ...logo(230, 80, 740, 400, light),
+        ...junta([say.product], dois ? 62 : 74, h - (dois ? 114 : 80)), ...junta(contato, dois ? 38 : 50, h - (dois ? 44 : 88))] };
+    }
     case "assinatura": return { w, h, bg: "#ffffff", items: [...sym(40, 60, 280, 280, papel), { d: rect(370, 70, 4, 260), fill: tinta(papel.colors.accent, 1.8) }, ...column([[say.name || spec.name, 54, papel.colors.text], [say.role, 36, "#5a606b"], [say.phone, 36, "#5a606b"], [say.link, 36, "#5a606b"], [say.name ? spec.name : spec.tagline, 36, tinta(papel.colors.primary, 4.5)]], 430, 200, 720)] };
     case "camiseta": {
       const shirt = "M330 130C380 190 620 190 670 130L800 180L940 370L810 460L760 400V900H240V400L190 460L60 370L200 180Z";

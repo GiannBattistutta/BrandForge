@@ -53,6 +53,13 @@ describe("desenho", () => {
     }
     expect([...new Set(ruins)]).toEqual([]);
   }, 60_000);
+  it("a etiqueta imprime produto e contato, cabe na faixa e não inventa nada", () => {
+    const faixa = (contact: object, primary = "#8a2be2") => renderApp("etiqueta", { ...spec, colors: { ...spec.colors, primary, bg: "#ffffff" }, contact: contact as never }, kit).items.filter((i) => { const b = boxOf([i]); return b.y > 550 && b.h < 200; });
+    expect(faixa({})).toEqual([]); const cheia = faixa({ product: "Bolo de cenoura com cobertura", phone: "(11) 90000-0000 ou 91111-1111", link: "panelacheiamarmitas.com.br/cardapio-de-sabado" });
+    const b = boxOf(cheia); expect(b.x).toBeGreaterThanOrEqual(60); expect(b.x + b.w).toBeLessThanOrEqual(1140); expect(b.y + b.h).toBeLessThan(740);
+    const so = (c: object) => boxOf(faixa(c)).w; expect(so({ phone: "(11) 90000-0000" })).toBeGreaterThan(200); expect(so({ phone: "(11) 90000-0000", link: "@a" })).toBeGreaterThan(so({ phone: "(11) 90000-0000" }));
+    for (const cor of ["#b18f2b", "#e9b320", "#c46f33", "#0b3d2e"]) for (const i of faixa({ phone: "11" }, cor)) expect(contrast(i.fill, cor), cor).toBeGreaterThanOrEqual(4.5);
+  });
   it("o ponto fica no fim da última linha, não solto no ar", () => {
     for (const layout of ["horizontal", "stacked"] as const) for (const name of ["Barbearia do Seu Jorge", "Associação dos Moradores da Vila"]) {
       const itens = (detail: "dot" | "none") => renderLogo({ ...spec, name, tagline: "", layout, detail, mark: { type: "none" }, accentWord: false }, kit, { pad: 0 }).items;

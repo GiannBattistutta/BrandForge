@@ -172,17 +172,5 @@ export function understand(text: string): Answers {
   if (icons.length) out.icons = icons;
   return out;
 }
-const NAME_PARTS: Record<string, [string[], string[]]> = {
-  comida: [["Dona", "Seu", "Cantinho da", "Sabor de", "Forno da"], ["Pitanga", "Jasmim", "Aurora", "Benta", "Vila"]],
-  beleza: [["Ateliê", "Studio", "Espaço", "Casa"], ["Marfim", "Lume", "Íris", "Flora", "Alma"]],
-  app: [["Nu", "Lu", "Kiva", "Tri", "Olá"], ["vio", "mia", "lab", "zo", "hub"]],
-  canal: [["Papo de", "Canal do", "Sem", "Modo"], ["Esquina", "Quintal", "Pausa", "Turbo", "Filtro"]],
-  time: [["Real", "União", "Atlético", "Leões do"], ["Vila", "Serra", "Bairro", "Norte", "Porto"]],
-  pet: [["Patas", "Amigo", "Focinho", "Mundo"], ["& Cia", "Fiel", "Feliz", "Pet", "Caramelo"]],
-};
-export function nameIdeas(purposeId: string, round = 0): string[] {
-  const [a, b] = NAME_PARTS[purposeId] ?? [["Casa", "Vila", "Ponto", "Oficina", "Grupo"], ["Aurora", "Jacarandá", "Farol", "Ipê", "Horizonte"]];
-  return [0, 1, 2].map((i) => `${a[(i + round) % a.length]}${purposeId === "app" ? "" : " "}${b[(i * 2 + round) % b.length]}`);
-}
 /** Frases sugeridas: as do nicho, quando o texto o revela; senão, as da finalidade. */
 export const tagIdeas = (purposeId: string, text: string) => { const n = nicheOf(text, purposeId); return n?.purpose === purposeId ? n.tags : purpose(purposeId).tags; };

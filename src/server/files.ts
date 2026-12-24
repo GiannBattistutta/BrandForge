@@ -80,9 +80,10 @@ async function guidePdf(spec: LogoSpec) {
     return [{ d: rect(x - 1, 139, 252, 322, 11), fill: "#d9dde4" }, { d: rect(x, 140, 250, 320, 10), fill: hex }, ...say(t, 24, x, 500), ...say(hex.toUpperCase(), 20, x, 536, soft), ...say(`RGB ${q.r}, ${q.g}, ${q.b}`, 18, x, 566, soft), ...say(`CMYK ${toCmyk(hex).join(", ")}`, 18, x, 594, soft)];
   }), ...wrap("Os valores CMYK são aproximados. Peça uma prova de cor à gráfica antes de imprimir em quantidade.", 18, 70, 720, 900)]);
   const fname = FONTS.find((f) => f.id === spec.font)!.label, tname = FONTS.find((f) => f.id === TAG_FONT[spec.style])!.label;
-  const sample = (f: string, y: number) => ["ABCDEFGHIJKLM", "abcdefghijklm 0123456789"].flatMap((t, i) => place(textItems(kit, f, t, { size: 54, fill: ink }), 1, 70, y + i * 68));
-  page([...say("Letras", 40, 70, 100), ...say(`${fname}: nome e títulos`, 22, 70, 170, soft), ...sample(spec.font, 240), ...say(`${tname}: textos e complementos`, 22, 70, 430, soft), ...sample(TAG_FONT[spec.style], 500),
-    ...wrap("As duas famílias são gratuitas no Google Fonts, com licença aberta para uso comercial. No logo, as letras já estão em curvas.", 18, 70, 700, 900)]);
+  // O alfabeto inteiro, com acento: quem recebe o guia precisa ver se a letra serve para o texto dele.
+  const sample = (f: string, y: number) => ["ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz", "0123456789 áâãàçéêíóôõú &!?"].flatMap((t, i) => place(textItems(kit, f, t, { size: 46, fill: ink }), Math.min(1, 1048 / textWidth(kit, f, t, 46)), 70, y + i * 64));
+  page([...say("Letras", 40, 70, 100), ...say(`${fname}: nome e títulos`, 22, 70, 170, soft), ...sample(spec.font, 236), ...say(`${tname}: textos e complementos`, 22, 70, 450, soft), ...sample(TAG_FONT[spec.style], 516),
+    ...wrap("As duas famílias são gratuitas no Google Fonts, com licença aberta para uso comercial. No logo, as letras já estão em curvas.", 18, 70, 740, 900)]);
   return doc.save();
 }
 

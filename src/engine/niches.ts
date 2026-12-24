@@ -62,7 +62,7 @@ export const NICHES: Niche[] = [
   { purpose: "profissional", words: ["marketing", "social media", "trafego", "publicidade", "agencia", "publicitari*", "midia"], icons: ["megaphone", "target", "rocket-launch", "chart-line-up"], tags: ["marketing digital", "social media"], styles: ["limpo", "marcante", "tech"] },
   { purpose: "profissional", words: ["programador*", "desenvolvedor*", "dev", "web designer", "suporte tecnico"], icons: ["code", "laptop", "cpu", "lightning"], tags: ["desenvolvimento web", "programação e sistemas"], styles: ["tech", "limpo"], hues: [255, 195, 300] },
   { purpose: "profissional", words: ["coach", "mentor*", "palestrante", "treinamentos", "lideranca", "rh", "recursos humanos"], icons: ["target", "lightbulb", "compass", "microphone-stage"], tags: ["mentoria", "treinamentos e palestras"] },
-  { purpose: "profissional", words: ["escritor*", "redator*", "jornalista", "copywriter", "tradutor*", "revisor*", "autor", "autora"], icons: ["feather", "pen-nib", "quotes", "book-open"], tags: ["redação e revisão", "textos e traduções"], styles: ["elegante", "limpo", "classico"] },
+  { purpose: "profissional", words: ["escritor", "escritora", "redator*", "jornalista", "copywriter", "tradutor*", "revisor*", "autor", "autora"], icons: ["feather", "pen-nib", "quotes", "book-open"], tags: ["redação e revisão", "textos e traduções"], styles: ["elegante", "limpo", "classico"] },
   { purpose: "profissional", words: ["cerimonialista", "cerimonial", "assessoria de eventos", "decorador*"], icons: ["champagne", "calendar-star", "flower", "heart"], tags: ["cerimonial", "assessoria de eventos"], styles: ["elegante", "artesanal"] },
   { purpose: "loja", words: ["mecanica", "mecanico", "auto center", "carro", "borracharia", "lava jato", "autopeca", "auto peca", "pneu", "estetica automotiva", "funilaria", "automotiv*", "automovel", "locadora de veiculos"], icons: ["car-profile", "wrench", "engine", "tire", "gear-six"], tags: ["centro automotivo", "oficina mecânica", "autopeças"], styles: ["marcante", "classico", "tech"], hues: [25, 255, 55] },
   { purpose: "loja", words: ["moto", "motopeca", "motocicleta", "oficina de motos"], icons: ["motorcycle", "wrench", "engine", "flag-checkered"], tags: ["oficina de motos", "motopeças"], styles: ["marcante", "tech", "classico"], hues: [25, 55, 255] },
@@ -192,22 +192,25 @@ export const NICHES: Niche[] = [
   { purpose: "pessoal", words: ["viagem em familia", "viagem dos amigos"], icons: ["airplane-tilt", "compass", "mountains", "sun"], tags: ["viagem em família", "viagem dos amigos"], so: ["viagem", "ferias", "praia"] },
   { purpose: "pessoal", words: ["grupo de amigos", "turma do churrasco"], icons: ["beer-stein", "star", "hand-peace", "fire"], tags: ["turma dos amigos", "amigos do churrasco"], so: ["amigo", "turma", "galera", "parca", "churrasco"] },
 ];
+/** Bastam sozinhas, mas perdem para qualquer outra: nutricionista também tem consultório, e corretora também vende seguro. */
+const COMUNS = new Set(["consultorio", "massa", "corretor*"]);
 const casa = (w: string): [RegExp, number] => {
   const solta = w.endsWith("*"), t = solta ? plain(w.slice(0, -1)) : palavras(w).join(" ");
-  return [new RegExp(solta ? ` ${t}` : ` ${t} `), t.length];
+  return [new RegExp(solta ? ` ${t}` : ` ${t} `), COMUNS.has(w) ? 1 : t.length];
 };
 /** "cristal" e "cristais" são a mesma palavra: contam uma vez só. */
 const unicas = (ws: string[]) => [...new Map(ws.map(casa).map((x) => [x[0].source, x])).values()];
 /** Nunca pegam símbolo de outro ramo: "Hotel dos Bichos" não é turismo e "Obra Social" não é construção. */
 const SO_DELE = new Set(["pet", "ong", "igreja", "casal"]);
 const norm = NICHES.map((n) => ({ n, words: unicas(n.words), so: unicas(n.so ?? []), nao: unicas(n.nao ?? []) }));
+/** Uma palavra certeira vence qualquer soma de vagas: quem faz sushi e se chama "Cozinha da Vila" continua no sushi. */
 /** O ramo que o texto revela. Procura primeiro dentro da finalidade escolhida: "limpeza de pele" em Beleza não é faxina. */
 export function nicheOf(text: string, purpose?: string): Niche | undefined {
   const t = ` ${palavras(text).join(" ")} `;
   const conta = (ws: [RegExp, number][]) => ws.reduce((s, [re, n]) => s + (re.test(t) ? n : 0), 0);
   const melhor = (xs: typeof norm, tudo: boolean) => {
     let best: Niche | undefined, top = 0;
-    for (const x of xs) { if (conta(x.nao)) continue; const s = conta(x.words) + (tudo ? conta(x.so) * 0.8 : 0); if (s > top) { top = s; best = x.n; } }
+    for (const x of xs) { if (conta(x.nao)) continue; const certa = conta(x.words), vaga = tudo ? conta(x.so) * 0.8 : 0, s = (certa && 1000) + certa + vaga; if (s > top) { top = s; best = x.n; } }
     return best;
   };
   const dentro = purpose && melhor(norm.filter((x) => x.n.purpose === purpose), true);

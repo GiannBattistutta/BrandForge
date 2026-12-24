@@ -145,6 +145,16 @@ describe("nada do que a pessoa fez se perde nem se mistura", () => {
     await toca("Mudar Lua Nova"); expect(document.querySelector("h1")!.textContent).toBe("Qual nome vai no logo?"); expect((acha(/^Escreva como/) as HTMLInputElement).value).toBe("Lua Nova");
     await toca("Ainda não tenho nome"); await digita(/^Escreva como/, "Lua Cheia"); await toca("Usar este nome"); expect((acha(/Uma frase/) as HTMLTextAreaElement).value).toBe("faço brigadeiro"); expect(local.get("answers")!.name).toBe("Lua Cheia");
   });
+  it("quem não tem nome recebe ideias do ramo que contou, com a palavra que quiser", async () => {
+    local.set("answers", { about: "faço marmita fitness", purpose: "comida", colors: ["verde"] }); await abrir(<Tela><Entrevista /></Tela>, "/entrevista"); await toca("Ainda não tenho nome");
+    const ideias = () => [...document.querySelectorAll("[aria-label='Ideias de nome'] button")].map((b) => b.textContent); expect(ideias()).toContain("Panela Cheia"); expect(ideias()).toHaveLength(6); const antes = ideias();
+    await toca("Outras ideias"); expect(ideias()).not.toEqual(antes); await digita(/^Quer pôr/, "ana"); expect(ideias()).toContain("Ana Marmitas"); expect(defeitos()).toEqual([]); foto("entrevista-ideias");
+    await toca("Ana Marmitas"); expect((acha(/^Escreva como/) as HTMLInputElement).value).toBe("Ana Marmitas"); await toca("Usar este nome"); expect(local.get("answers")!.name).toBe("Ana Marmitas");
+  });
+  it("a pergunta vem antes do resumo do que já foi dito", async () => {
+    local.set("answers", { about: "x", purpose: "comida", name: "Lua" }); await abrir(<Tela><Entrevista /></Tela>, "/entrevista"); const h1 = document.querySelector("h1")!, resumo = document.querySelector(".entendi")!;
+    expect(h1.compareDocumentPosition(resumo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy(); expect(acha("Mudar Lua")).toBeTruthy();
+  });
   it("resposta atrasada da leitura não desfaz o que veio depois, e o nome escrito vale mais", async () => {
     let solta = () => {}; const nasce = (r: unknown) => { rotas["/api/entender"] = () => new Promise((ok) => { solta = () => ok({ status: 200, data: r }); }); };
     nasce({ name: "Outro", purpose: "pet" }); local.set("answers", { name: "Lua Nova" }); await abrir(<Tela><Entrevista /></Tela>, "/entrevista");

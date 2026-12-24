@@ -17,3 +17,5 @@
 | Páginas por tipo | Texto próprio em cada uma, exemplos com nome inventado e aviso disso | Página repetida só trocando a palavra não ajuda ninguém e o Google ignora |
 | Palavra da página | O ramo vem da página, mas o nome escrito manda mais; cai se a pessoa disser que é para outra coisa | Quem escreve "Formatura 3B" na página de festa não quer balão de aniversário |
 | Aviso de voto | Dentro do app, sem e-mail nem notificação do celular | Não pede dado novo de ninguém |
+| Ideias de nome | Quatro prontas por ramo mais combinações, e a palavra da pessoa entra sem "da" nem "do" ("Cozinha Ana") | O app não adivinha o gênero de ninguém; quem escreve "da Ana" recebe "Cozinha da Ana" |
+| Resumo da entrevista | "Já sei, toque para mudar" fica embaixo da pergunta | Em cima, escondia o botão principal nos celulares pequenos |
