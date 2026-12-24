@@ -14,7 +14,7 @@ const once = (k: string, f: () => Promise<void>) => {
 };
 const get = async (u: string) => { const r = await fetch(u); if (!r.ok) throw new Error(u); return r; };
 /** O número muda quando entram desenhos novos: senão quem já visitou fica com a lista antiga guardada. */
-export const loadIcons = () => once("icons", async () => { kit.icons = await (await get("/kit/icons.json?v=3")).json(); });
+export const loadIcons = () => once("icons", async () => { kit.icons = await (await get("/kit/icons.json?v=4")).json(); });
 export const loadFont = (id: string) => once(id, async () => {
   const [{ parseFont }, r] = await Promise.all([import("@/engine/kit"), get(`/fonts/${id}.woff`)]);
   kit.fonts.set(id, parseFont(await r.arrayBuffer()));
@@ -76,6 +76,18 @@ export async function api<T = { ok: true }>(url: string, method = "GET", data?: 
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new ApiError(r.status, j.error ?? "Não deu certo. Tente de novo.", j);
   return j;
+}
+const PASSOS = ["visita", "comecou", "opcoes", "editor"] as const;
+/** Conta até onde a visita chegou, uma vez por passo. Vai só o nome do passo: ver CAMINHO em src/server/avisos.ts. */
+export function contarPasso(path: string) {
+  // Quem só abre um link de votação não está fazendo logo, e robô não é gente.
+  if (path.startsWith("/v/") || navigator.webdriver) return;
+  // Abrir um logo já salvo na conta (`?p=`) é voltar, não é um logo novo chegando ao editor.
+  const ate = path === "/criar" || path === "/entrevista" ? 1 : path === "/propostas" ? 2 : path === "/editor" && !new URLSearchParams(location.search).has("p") ? 3 : 0;
+  let foi = -1;
+  try { foi = Number(sessionStorage.getItem("bf.passo") ?? -1); if (ate <= foi) return; sessionStorage.setItem("bf.passo", String(ate)); } catch { return; } // Sem onde marcar, contaria a mesma visita muitas vezes.
+  // Quem começa pelo início cai direto nas opções: os passos pulados contam junto.
+  fetch("/api/passo", { method: "POST", keepalive: true, headers: { "content-type": "application/json" }, body: JSON.stringify({ passos: PASSOS.slice(foi + 1, ate + 1) }) }).catch(() => {});
 }
 export type Me = { email: string; name: string; pro: boolean } | null;
 let me: Promise<Me> | null = null;

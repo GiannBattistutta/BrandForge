@@ -21,7 +21,7 @@ export default function Root({ children }: { children: React.ReactNode }) {
       <main id="conteudo" tabIndex={-1}>{children}</main>
       <footer className="rodape"><div className="larga linha">
         <p>BrandForge. Logos para tudo o que você inventa.</p>
-        <nav aria-label="Rodapé"><Link href="/logo-para">Tipos de logo</Link><Link href="/planos">Preços</Link><Link href="/termos">Termos</Link><Link href="/privacidade">Privacidade</Link></nav>
+        <nav aria-label="Rodapé"><Link href="/logo-para">Tipos de logo</Link><Link href="/planos">Preços</Link><Link href="/ajuda">Ajuda</Link><Link href="/termos">Termos</Link><Link href="/privacidade">Privacidade</Link></nav>
       </div></footer>
       <VotosNovos />
       <Barra />

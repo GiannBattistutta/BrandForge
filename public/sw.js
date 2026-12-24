@@ -1,6 +1,6 @@
 // Abre sem internet: guarda telas visitadas, letras e desenhos. Nunca guarda /api (dados da conta) nem votação (/v), que pode ser apagada.
-const V = "bf-3";
-self.addEventListener("install", (e) => e.waitUntil(caches.open(V).then((c) => c.addAll(["/", "/criar", "/entrevista", "/propostas", "/editor", "/kit/icons.json?v=3"])).then(() => self.skipWaiting())));
+const V = "bf-4";
+self.addEventListener("install", (e) => e.waitUntil(caches.open(V).then((c) => c.addAll(["/", "/criar", "/entrevista", "/propostas", "/editor", "/kit/icons.json?v=4"])).then(() => self.skipWaiting())));
 self.addEventListener("activate", (e) => e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((x) => x !== V).map((x) => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", (e) => {
   const r = e.request, u = new URL(r.url);

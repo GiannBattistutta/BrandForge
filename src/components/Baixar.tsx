@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { LogoSpec } from "@/engine/types";
 import { somePapel } from "@/engine/teste";
@@ -28,6 +29,6 @@ export function Baixar({ spec, id, tier, ensure, aviso, aoTestar, onClose }: { s
       {!paid && <div className="ajuda"><p><strong>Quer só mostrar para alguém?</strong> A imagem pequena é grátis.</p><button className="bt mini" aria-disabled={!!busy || undefined} onClick={() => job("am", () => download("/api/amostra", "amostra.png", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(spec) }))}>{busy === "am" ? "Preparando…" : "Baixar imagem grátis"}</button></div>}
       {somePapel(spec) && <p className="aviso">As letras deste logo são brancas e somem em papel branco. {covers(tier, "identidade") ? "Para imprimir, mande o “Logo para outro fundo (PDF)”." : "O pacote Identidade traz também a versão para fundo claro. No pacote Logo, troque o fundo para claro e baixe de novo, sem pagar outra vez."}</p>}
       {!covers(tier, "kit") && <><h3>{paid ? "Precisa de mais?" : "Para usar de verdade, escolha um pacote"}</h3><Pacotes tier={tier} onBuy={buy} busy={(busy as PackageId) || null} /></>}
-      <p className="suave pequeno">Você paga uma vez e pode usar no seu negócio para sempre.{me !== null ? "" : " Para comprar, você entra ou cria a conta; o logo continua aqui."}</p>
+      <p className="suave pequeno">Você paga uma vez e pode usar no seu negócio para sempre.{me !== null ? "" : " Para comprar, você entra ou cria a conta; o logo continua aqui."} <Link href="/ajuda">Tirar uma dúvida</Link></p>
     </div></dialog>;
 }

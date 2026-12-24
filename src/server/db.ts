@@ -3,6 +3,7 @@ import fs from "node:fs";
 import { createHash } from "node:crypto";
 import path from "node:path";
 import { createClient, type Client, type InValue } from "@libsql/client";
+import { after } from "next/server";
 
 /** SQLite local em desenvolvimento; Turso (libsql) em produção. O mesmo SQL nos dois. */
 const SCHEMA = [
@@ -19,6 +20,8 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS votes (poll_id TEXT NOT NULL REFERENCES polls(id) ON DELETE CASCADE, voter TEXT NOT NULL, choice INTEGER NOT NULL, PRIMARY KEY (poll_id, voter))`,
   `CREATE TABLE IF NOT EXISTS hits (key TEXT NOT NULL, slot INTEGER NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (key, slot))`,
   `CREATE INDEX IF NOT EXISTS hits_slot ON hits(slot)`,
+  `CREATE TABLE IF NOT EXISTS avisos (chave TEXT PRIMARY KEY, em INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS devolucoes (order_id TEXT PRIMARY KEY, created_at INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS events (name TEXT NOT NULL, day TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (name, day))`,
 ];
 const g = globalThis as { __bfdb?: Promise<Client>; __bffaxina?: number };
@@ -61,6 +64,10 @@ export async function faxina() {
   await run(`DELETE FROM votes WHERE poll_id NOT IN (SELECT id FROM polls)`);
   for (const t of ["sessions", "resets"]) await run(`DELETE FROM ${t} WHERE expires_at < ?`, agora);
 }
+/** Faz depois de responder, sem deixar a pessoa esperando. A hospedagem pode congelar o servidor logo após a resposta: `after` segura até terminar. */
+export function depois(f: () => Promise<unknown>) {
+  const calmo = () => f().catch((e) => { console.error("Tarefa depois da resposta falhou", e); });
+  try { after(calmo); } catch { void calmo(); } // Fora de um pedido (testes, tarefas) não há resposta para esperar.
+}
 /** Contagem diária sem dado pessoal: basta para ver onde as pessoas desistem. */
-export const track = (name: string) =>
-  run(`INSERT INTO events (name, day, n) VALUES (?, ?, 1) ON CONFLICT (name, day) DO UPDATE SET n = n + 1`, name, new Date().toISOString().slice(0, 10)).catch(() => 0);
+export const track = (name: string) => depois(() => run(`INSERT INTO events (name, day, n) VALUES (?, ?, 1) ON CONFLICT (name, day) DO UPDATE SET n = n + 1`, name, new Date().toISOString().slice(0, 10)));

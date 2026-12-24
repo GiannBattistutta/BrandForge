@@ -111,15 +111,15 @@ export default [
     // Quatro dedos: x e base da unha. O polegar é o mesmo desenho, girado.
     const dedos = [[56, 108], [96, 76], [136, 64], [176, 84]], pol = (d) => gira(d, 34, 214, 148), v = (d, dx = -6) => move(escala(d, 0.95), dx, 3);
     const dedo = (x, y, h, pe) => `M${x - 6.5} ${pe}V${y - h * 0.35}C${x - 6.5} ${y - h * 0.7} ${x - 4} ${y - h} ${x} ${y - h}C${x + 4} ${y - h} ${x + 6.5} ${y - h * 0.7} ${x + 6.5} ${y - h * 0.35}V${pe}Z`;
-    // Vão entre a unha e o dedo, mais largo nas pontas para os cantos ficarem redondos.
-    const vinco = (x, y) => `M${x - 18} ${y - 9}H${x - 15}Q${x - 14} ${y - 3} ${x - 8} ${y - 1}Q${x} ${y + 1} ${x + 8} ${y - 1}Q${x + 14} ${y - 3} ${x + 15} ${y - 9}H${x + 18}V${y + 14}H${x + 15}Q${x + 14} ${y + 9} ${x + 9} ${y + 10}Q${x} ${y + 13} ${x - 9} ${y + 10}Q${x - 14} ${y + 9} ${x - 15} ${y + 14}H${x - 18}Z`;
+    // No cheio a unha é um buraco dentro do dedo: cortar o dedo de lado a lado parecia mão de esqueleto.
+    const esmalte = (x, y) => `M${x - 11} ${y}V${y - 24}C${x - 11} ${y - 38} ${x - 4} ${y - 46} ${x} ${y - 46}C${x + 4} ${y - 46} ${x + 11} ${y - 38} ${x + 11} ${y - 24}V${y}Q${x} ${y + 9} ${x - 11} ${y}Z`;
     const unha = (x, y, w, h) => `M${x - w} ${y}V${y - h * 0.35}C${x - w} ${y - h * 0.7} ${x - w / 2} ${y - h} ${x} ${y - h}C${x + w / 2} ${y - h} ${x + w} ${y - h * 0.7} ${x + w} ${y - h * 0.35}V${y}Q${x} ${y + w * 0.6} ${x - w} ${y}Z`;
     const unhas = (h) => dedos.map(([x, y]) => unha(x, y, 20, h)).join("") + pol(unha(216, 140, 19, h - 6));
     return [
       cheio(v(dedos.map(([x, y]) => dedo(x, y, 44, 170)).join("") + pol(dedo(214, 140, 40, 185))), { so: "fill" }),
-      cheio(v("M49.5 156H182V168L196.7 162.8L198.7 182.3C184 204 156 202 151 222L148 236H84L81 222C76 202 49.5 192 49.5 164Z"), { so: "fill" }),
-      furo(v(dedos.map(([x, y]) => vinco(x, y)).join("") + pol(vinco(214, 140))), { so: "fill" }),
-      linha(v("M36 108V160C36 194 66 200 72 224L76 240H156L160 224C165 206 194 214 213.5 186.2L235.9 153.1M204.4 131.9L196 144V84M76 76V150M116 64V150M156 64V150", -8), { so: "line", w: 20 }), linha(v(unhas(54), -8), { so: "line", w: 20 }),
-      furo(v("M36 104V160C36 194 66 200 72 224L76 240H156L160 224C165 206 194 214 213.5 186.2L235.9 153.1L204.4 131.9L196 144V78H156V58H116V70H76V102H36Z"), { so: "duo" }), linha(v("M76 96V150M116 66V150M156 72V150"), { so: "duo" }), peca(v(unhas(52)), { so: "duo" }),
+      cheio(v("M49.5 156H182V168L196.7 162.8L198.7 182.3C186 206 166 204 163 222L160 236H74L71 222C68 202 49.5 192 49.5 164Z"), { so: "fill" }),
+      ponto(v(dedos.map(([x, y]) => esmalte(x, y - 2)).join("") + pol(esmalte(214, 136))), { so: "fill" }),
+      linha(v("M36 108V160C36 194 58 200 62 224L65 240H168L171 224C175 206 196 212 213.5 186.2L235.9 153.1M204.4 131.9L196 144V84M76 76V150M116 64V150M156 64V150", -8), { so: "line", w: 20 }), linha(v(unhas(54), -8), { so: "line", w: 20 }),
+      furo(v("M36 104V160C36 194 58 200 62 224L65 240H168L171 224C175 206 196 212 213.5 186.2L235.9 153.1L204.4 131.9L196 144V78H156V58H116V70H76V102H36Z"), { so: "duo" }), linha(v("M76 96V150M116 66V150M156 72V150"), { so: "duo" }), peca(v(unhas(52)), { so: "duo" }),
     ]; })() },
 ];

@@ -23,6 +23,7 @@ hamburguer|Lanches|Burger|Chapa Quente;Pão com Tudo;Brasa e Pão;Mordida Boa
 salgado|Casa|Salgados|Crocante;Na Hora;Massa Dourada;Mão na Massa
 frango|Casa|Galeto|Galeto Dourado;Domingo Crocante;Coxa e Asa;Panela de Domingo
 cafe|Café|Café|Grão da Manhã;Xícara Cheia;Café com Prosa;Pausa Quente
+tapioca|Tapiocaria|Tapiocas|Goma Boa;Na Chapa;Recheio Farto;Massa Leve
 padaria|Padaria|Pães|Pão Primeiro;Forno Cedo;Miolo Macio;Casca Dourada
 acai|Açaí|Açaí|Tigela Roxa;Roxinho;Açaí na Praça;Colher Gelada
 sorvete|Sorveteria|Gelados|Bola Dupla;Casquinha;Frio Bom;Doce Neve
@@ -69,6 +70,7 @@ mecanica|Oficina|Auto Center|Chave Dez;Motor em Dia;Roda Livre;Pé na Tábua
 moto|Oficina|Motos|Duas Rodas;Giro Alto;Guidão;Corrente Solta
 construcao|Construtora|Reformas|Prumo;Tijolo a Tijolo;Casa Pronta;Mão na Obra
 terraplanagem|Terraplanagem|Máquinas|Chão Firme;Terra Plana;Pá Carregada;Terreno Pronto
+vidracaria|Vidraçaria|Vidros|Vista Clara;Janela Aberta;Luz na Casa;Vidro Certo
 ferragem|Casa|Ferragens|Parafuso Certo;Caixa de Ferramentas;Prego e Cia;Bucha e Parafuso
 marcenaria|Marcenaria|Móveis|Madeira Boa;Encaixe;Lasca;Serra e Cola
 pintor|Pinturas|Pinturas|Mão de Tinta;Parede Nova;Rolo e Pincel;Cor na Parede

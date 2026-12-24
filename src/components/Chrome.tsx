@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
-import { useMe } from "@/lib/client";
+import { contarPasso, useMe } from "@/lib/client";
 
 export const Simbolo = ({ size = 30 }: { size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true"><path fill="#0b3d2e" d="M14 4h26a16 16 0 0 1 11 27.600A16 16 0 0 1 42 60H14A10 10 0 0 1 4 50V14A10 10 0 0 1 14 4Z" /><path fill="#ffb22e" d="M20 17h18a6 6 0 0 1 0 12H20zM20 36h20a6 6 0 0 1 0 12H20z" /></svg>
@@ -14,6 +14,7 @@ const I = {
 export function Topo() {
   const path = usePathname(), me = useMe();
   useEffect(() => { document.body.dataset.tela = path === "/editor" ? "editor" : ""; }, [path]);
+  useEffect(() => { contarPasso(path); }, [path]);
   useEffect(() => { if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {}); }, []);
   return (
     <header className="topo"><div className="larga">

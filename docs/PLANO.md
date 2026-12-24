@@ -5,12 +5,12 @@
 Os blocos 1 e 2 podem andar juntos. Do 3 em diante, um depende do outro. Cada bloco termina quando a frase "Pronto quando" é verdade. Marcar com `[x]` o que for feito.
 
 ## Bloco 1: Terminar o que falta no app (Claude)
-- [ ] Página de ajuda, com contato e o passo a passo para pedir o dinheiro de volta. Os termos prometem 7 dias, mas não dizem como pedir.
-- [ ] E-mail depois da compra, com o link para baixar de novo. Hoje só existe o e-mail de senha.
-- [ ] Limpeza diária do banco por um endereço protegido. Hoje `faxina()` só roda quando alguém usa o site.
-- [ ] Aviso para a pessoa dona quando algo quebrar no site.
-- [ ] Contagem simples, sem identificar ninguém: quantos começam, terminam e compram.
-- [ ] Desenhos de tapioca e janela, e nova prova cega de vela e berimbau.
+- [x] Página de ajuda, com contato e o passo a passo para pedir o dinheiro de volta. O pedido é feito em Conta, com um botão.
+- [x] E-mail depois da compra, com o link para baixar de novo. Também do Pro e da devolução. Só sai de verdade com a chave do Resend (Bloco 3).
+- [x] Limpeza diária do banco por um endereço protegido (`/api/tarefas/diaria`). Precisa da senha `CRON_SECRET` (Bloco 3).
+- [x] Aviso por e-mail para a pessoa dona quando algo quebrar no site.
+- [x] Contagem simples, sem identificar ninguém: quantos começam, terminam e compram. Chega num resumo toda segunda.
+- [x] Desenho de janela, e nova prova cega de vela e berimbau. A tapioca não passou: três desenhos, e ninguém disse "tapioca" de primeira. Ela não entrou no app.
 
 Pronto quando: tudo acima funciona no computador e os testes passam.
 
@@ -18,16 +18,17 @@ Pronto quando: tudo acima funciona no computador e os testes passam.
 - [ ] Amostra grátis: tamanho da imagem e se leva marca-d'água (`samplePolicy`, em `src/lib/plans.ts`). Hoje: 600 px, sem marca.
 - [ ] Confirmar os preços: R$ 19,90, R$ 34,90 e R$ 49,90; Pro a R$ 59,90 por mês ou R$ 499 por ano.
 - [ ] Endereço do site (domínio).
-- [ ] E-mail de atendimento que vai aparecer no site.
+- [ ] E-mail de atendimento que vai aparecer no site, e o e-mail que recebe falhas, devoluções e o resumo da semana. Pode ser o mesmo.
+- [ ] Confirmar a promessa de responder um pedido de devolução em até 5 dias. Está na Ajuda, em Conta e no e-mail.
 - [ ] Em nome de quem vai vender: empresa, MEI ou pessoa física. Confirmar com contador.
 
 Pronto quando: as cinco respostas estão dadas.
 
 ## Bloco 3: Site no ar, ainda sem vender (juntos)
 - [ ] Pessoa dona cria as contas: hospedagem, domínio, Turso (banco), Resend (e-mail) e Stripe em modo de teste. A Anthropic é opcional.
-- [ ] Pessoa dona cola as chaves no painel da hospedagem. Nunca no GitHub nem na conversa.
+- [ ] Pessoa dona cola as chaves no painel da hospedagem, junto com `CONTACT_EMAIL`, `OWNER_EMAIL` e `CRON_SECRET`. Nunca no GitHub nem na conversa.
 - [ ] Claude prepara a publicação, com `APP_ORIGIN` preenchido antes do build, e confere tudo no endereço novo.
-- [ ] Testar no site: criar conta, receber e-mail, comprar com cartão de teste e baixar.
+- [ ] Testar no site: criar conta, receber e-mail, comprar com cartão de teste, baixar e pedir devolução. Conferir se a tarefa diária rodou.
 - [ ] Conferir se dá para recuperar o banco de uma cópia.
 
 Pronto quando: o site abre no celular pelo endereço e a compra de teste passa inteira.

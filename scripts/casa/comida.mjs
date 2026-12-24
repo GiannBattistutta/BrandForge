@@ -125,6 +125,12 @@ export default [
     ...[[150, 82], [176, 98], [144, 108]].map((b) => pingo(...b, 15)),
     ...branca("M20 136H236C236 176 212 206 176 216V232H80V216C44 206 20 176 20 136Z"),
   ] },
+  { id: "taco", tags: "taco mexicano tortilha recheio burrito lanche", camadas: [
+    peca("M60 214C60 128 100 74 154 74C208 74 244 126 244 196A18 18 0 0 1 226 214Z"),
+    ...[[94, 92, 30], [184, 94, 30], [139, 74, 32]].map(([x, y, r]) => peca(elipse(x, y, r))),
+    peca("M12 196C12 142 52 104 104 104C156 104 196 142 196 196A18 18 0 0 1 178 214H30A18 18 0 0 1 12 196Z"),
+    ...[[56, 180], [84, 146], [104, 184], [130, 152], [154, 182]].map(([x, y]) => ponto(elipse(x, y, 8))),
+  ] },
   { id: "marmita", tags: "marmita marmitex quentinha marmitaria refeição almoço comida restaurante bandeja", camadas: [
     peca(ret(22, 28, 156, 200, 34)), furo("M22 128V62A34 34 0 0 1 56 28H144A34 34 0 0 1 178 62V128Z", { so: "duo" }),
     linha("M44 131H156M100 155V206", { so: "fill" }), linha("M22 128H178M100 128V228", { so: "line duo" }),

@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
-import { allow } from "./db";
+import { avisarErro } from "./avisos";
+import { allow, depois } from "./db";
 
 z.config(z.locales.pt());
 
@@ -19,13 +20,16 @@ export function route<C>(fn: (req: Request, ctx: C) => Promise<Response>) {
     try {
       if (req.method !== "GET") {
         const from = req.headers.get("origin");
-        if (!from || new URL(from).host !== req.headers.get("host")) throw new Fail(403, "Pedido de outra origem.");
+        if (!from || !URL.canParse(from) || new URL(from).host !== req.headers.get("host")) throw new Fail(403, "Pedido de outra origem.");
       }
       return await fn(req, ctx);
     } catch (e) {
       if (e instanceof Fail) return Response.json({ error: e.message, ...e.extra }, { status: e.status });
       if (e instanceof z.ZodError) return Response.json({ error: e.issues[0]?.message ?? "Dados inválidos.", field: e.issues[0]?.path.join(".") }, { status: 400 });
       console.error(e);
+      // Só o nome da rota: o resto do endereço pode ter o número de um logo ou pedido.
+      const rota = new URL(req.url).pathname.split("/").slice(0, 3).join("/");
+      depois(() => avisarErro(`${req.method} ${rota}`, e));
       return Response.json({ error: "Algo falhou do nosso lado. Tente de novo em instantes." }, { status: 500 });
     }
   };

@@ -16,7 +16,7 @@ export const POST = route(async (req, { params }: { params: Promise<{ acao: stri
     if (await one(`SELECT 1 FROM users WHERE email = ?`, b.email)) throw new Fail(409, "Este e-mail já tem conta. Entre com a sua senha.", { field: "email" });
     const id = newId();
     await run(`INSERT INTO users (id, email, name, pass, created_at) VALUES (?, ?, ?, ?, ?)`, id, b.email, b.nome, await hashPassword(b.senha), Date.now());
-    await startSession(id); void track("conta");
+    await startSession(id); track("conta");
     return Response.json({ ok: true });
   }
   if (acao === "entrar") {

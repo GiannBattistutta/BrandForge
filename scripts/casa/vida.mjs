@@ -17,11 +17,18 @@ const inclina = (d) => move(gira(d, 14), 6, -10);
 const corda = (x) => { const t = (x - 20) / 216; return [x, 76 + 124 * t * (1 - t)]; };
 const bandeira = (x, g, w, h, v) => { const a = (g * Math.PI) / 180, p = corda(x - w / 2), q = corda(x + w / 2), cai = (o, k) => `${Math.round((o[0] - Math.sin(a) * k) * 10) / 10} ${Math.round((o[1] + Math.cos(a) * k) * 10) / 10}`; return `M${cai(p, 0)}L${cai(q, 0)}L${cai(q, h)}L${cai([(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], h - v)}L${cai(p, h)}Z`; };
 export default [
+  { id: "janela", tags: "janela vidro vidraçaria vidraceiro esquadria casa window", camadas: [
+    peca(ret(40, 20, 176, 176, 14)),
+    ...[[60, 40], [139, 40], [60, 119], [139, 119]].map(([x, y]) => furo(ret(x, y, 57, 57, 4), { so: "fill" })),
+    linha("M128 20V196M40 108H216", { so: "line duo" }),
+    linha("M74 74L94 54", { so: "line duo", w: 13 }), linha("M162 162L182 142", { so: "line duo", w: 13 }),
+    cheio("M80 77L97 60L80 77", { so: "fill" }), cheio("M159 156L176 139L159 156", { so: "fill" }),
+    cheio(ret(24, 202, 208, 30, 8)),
+  ] },
   { id: "vela", tags: "vela aromática parafina pavio chama aroma castiçal candle", camadas: [
-    peca(ret(38, 204, 180, 30, 15)),
-    peca("M84 212V114A14 14 0 0 1 98 100H158A14 14 0 0 1 172 114V212Z"),
-    linha("M88 136C88 158 112 158 112 140C112 126 136 126 136 142V158C136 176 168 174 168 150", { so: "fill" }),
-    linha("M108 100V136", { so: "line duo" }), linha("M132 100V152", { so: "line duo" }),
+    peca("M90 216V114A14 14 0 0 1 104 100H152A14 14 0 0 1 166 114V216Z"),
+    linha("M114 100V148", { so: "line duo" }),
+    peca(ret(46, 204, 164, 30, 15)),
     linha("M128 100V80", { so: "line duo" }), cheio(ret(123, 84, 10, 20), { so: "fill" }),
     peca("M128 20C136 32 149 43 149 57A21 21 0 0 1 107 57C107 43 120 32 128 20Z"),
   ] },
@@ -87,11 +94,9 @@ export default [
     ...[89, 130, 171].map((y) => ponto(elipse(...leque([[210, y]])[0], 8), { so: "fill" })), ...[89, 130, 171].map((y) => ponto(elipse(...leque([[204, y]])[0], 6), { so: "duo" })),
   ] },
   { id: "berimbau", tags: "berimbau capoeira capoeirista bahia cabaça roda instrumento", camadas: [
-    peca(inclina(elipse(94, 202, 33)), { so: "fill" }), ponto(inclina(oval(74, 202, 10, 19)), { so: "fill" }),
-    peca(inclina("M72 174A35 35 0 1 1 72 230Z"), { so: "line duo" }),
-    cheio(inclina("M176 14C96 62 92 198 172 246C106 192 110 72 176 14Z"), { so: "fill" }), cheio(inclina("M176 16L172 244Z"), { so: "fill" }),
-    linha(inclina("M174 18C102 66 98 192 170 240"), { so: "line", w: 26 }), linha(inclina("M174 18C102 66 98 192 170 240"), { so: "duo", w: 20 }),
-    linha(inclina("M174 18L170 240"), { so: "line", w: 14 }), linha(inclina("M174 18L170 240"), { so: "duo", w: 11 }),
+    ...risco("M226 18C130 40 42 132 46 238"), ...risco("M226 18L46 238"),
+    peca(elipse(46, 142, 32)),
+    ...risco("M136 128L218 206"),
   ] },
   { id: "dinossauro", tags: "dinossauro dino dinossaurinho infantil jurássico brontossauro criança dinosaur", camadas: [
     peca("M20 148C42 158 58 146 74 128C88 111 104 101 124 101C142 101 152 92 152 74V60A36 36 0 0 1 188 24H202A34 34 0 0 1 236 58A20 20 0 0 1 216 78H202A14 14 0 0 0 188 92C188 118 206 130 206 160V230H168V206A18 18 0 0 0 150 188H134A18 18 0 0 0 116 206V230H78V214C78 202 70 197 58 193C38 186 24 170 20 148Z"),

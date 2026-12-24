@@ -10,5 +10,6 @@ export default function Planos() {
       <h3 style={{ marginTop: "1rem" }}>Posso vender com esse logo?</h3><p>Sim. O uso comercial está liberado e não vence, inclusive se você cancelar o Pro.</p>
       <h3 style={{ marginTop: "1rem" }}>O logo é exclusivo?</h3><p>A combinação de nome, letra, cor e montagem é sua. Os símbolos vêm de um acervo que todo mundo pode usar, então outra marca pode usar um desenho parecido. Para registrar no INPI, faça antes a busca de marcas.</p>
       <h3 style={{ marginTop: "1rem" }}>E se eu comprar o pacote menor e precisar de mais?</h3><p>Você paga só a diferença.</p>
-      <h3 style={{ marginTop: "1rem" }}>Posso mudar o nome depois de comprar?</h3><p>Pode corrigir a grafia. Para outro nome, é uma nova compra.</p></section></div>;
+      <h3 style={{ marginTop: "1rem" }}>Posso mudar o nome depois de comprar?</h3><p>Pode corrigir a grafia. Para outro nome, é uma nova compra.</p>
+      <h3 style={{ marginTop: "1rem" }}>E se eu me arrepender?</h3><p>Você tem 7 dias para desistir e receber o dinheiro de volta. <Link href="/ajuda#devolucao">Ver como pedir</Link></p></section></div>;
 }

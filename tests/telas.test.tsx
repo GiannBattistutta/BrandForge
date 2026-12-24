@@ -7,7 +7,9 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { abrir, acha, ate, defeitos, digita, espera, fechar, foto, nav, rotas, tecla, texto, toca } from "./navegador";
 import { Barra, Topo } from "@/components/Chrome";
 import { VotosNovos } from "@/components/VotosNovos";
+import Ajuda from "@/app/ajuda/page";
 import Conta from "@/app/conta/page";
+import Travou from "@/app/error";
 import Criar from "@/app/criar/page";
 import Editor from "@/app/editor/page";
 import Entrar from "@/app/entrar/page";
@@ -24,7 +26,7 @@ import Votacao from "@/app/v/[id]/page";
 import { Votacao as VotacaoNaTela } from "@/app/v/[id]/Votacao";
 import { emptyBrief, propose } from "@/engine/propose";
 import type { LogoSpec } from "@/engine/types";
-import { abrirNoEditor, download, forgetMe, local } from "@/lib/client";
+import { abrirNoEditor, contarPasso, download, forgetMe, local } from "@/lib/client";
 import { abrirVotacao, apagarVotacao, verVotacao, votar } from "@/server/votos";
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "bf-t-"));
@@ -48,7 +50,7 @@ const semConta = { "/api/eu": () => ({ status: 200, data: { user: null } }), "/a
 beforeEach(async () => { await fechar(); localStorage.clear(); forgetMe(); Object.assign(rotas, semConta); nav.push.mockClear(); nav.replace.mockClear(); });
 
 describe("toda tela abre sem defeito", () => {
-  const telas: [string, string, () => ReactNode][] = [["inicio", "/", () => <Inicio />], ["criar", "/criar", () => <Criar />], ["entrevista", "/entrevista", () => <Entrevista />], ["propostas-vazia", "/propostas", () => <Propostas />], ["editor-vazio", "/editor", () => <Editor />], ["marcas", "/marcas", () => <Marcas />], ["conta", "/conta", () => <Conta />], ["entrar", "/entrar", () => <Entrar />], ["redefinir", "/redefinir?t=x", () => <Redefinir />], ["planos", "/planos", () => <Planos />], ["termos", "/termos", () => <Termos />], ["privacidade", "/privacidade", () => <Privacidade />], ["nao-achou", "/xyz", () => <NaoAchou />]];
+  const telas: [string, string, () => ReactNode][] = [["inicio", "/", () => <Inicio />], ["criar", "/criar", () => <Criar />], ["entrevista", "/entrevista", () => <Entrevista />], ["propostas-vazia", "/propostas", () => <Propostas />], ["editor-vazio", "/editor", () => <Editor />], ["marcas", "/marcas", () => <Marcas />], ["conta", "/conta", () => <Conta />], ["entrar", "/entrar", () => <Entrar />], ["redefinir", "/redefinir?t=x", () => <Redefinir />], ["planos", "/planos", () => <Planos />], ["ajuda", "/ajuda", () => <Ajuda />], ["travou", "/criar", () => <Travou error={new Error("x")} reset={() => {}} />], ["termos", "/termos", () => <Termos />], ["privacidade", "/privacidade", () => <Privacidade />], ["nao-achou", "/xyz", () => <NaoAchou />]];
   for (const [nome, url, f] of telas) it(nome, async () => { await abrir(<Tela>{f()}</Tela>, url); await espera(60); foto(nome); if (nav.push.mock.calls.length || nav.replace.mock.calls.length) return; expect(defeitos()).toEqual([]); });
 });
 describe("criar e escolher", () => {
@@ -332,5 +334,33 @@ describe("editor", () => {
       expect(puts).toBe(2); expect(noServidor.layout).not.toBe(base.layout); expect(noServidor.font).not.toBe(base.font); expect(local.get("pendentes")).toBeNull();
     });
     it("dois toques em Guardar criam um logo só", async () => { local.set("draft", base); await abrir(<Tela><Editor /></Tela>, "/editor"); const b = acha(/^Guardar/); await act(async () => { b.click(); b.click(); }); await ate(() => texto().includes("Salvo em Meus logos")); expect(criados).toBe(1); });
+  });
+});
+describe("ajuda e devolução", () => {
+  const compra = (id: string, brand: string, dias: number, resto: object = {}) => ({ id, package: "kit", brand, cents: 4990, status: "pago", created_at: Date.now() - dias * 864e5, paid_at: Date.now() - dias * 864e5, devolucao: null, ...resto });
+  const conta = (pedidos: object[]) => { rotas["/api/conta"] = () => ({ status: 200, data: { email: "ana@teste.test", nome: "", pedidos, assinatura: null } }); };
+  it("a ajuda mostra o contato só quando ele existe", async () => {
+    delete process.env.CONTACT_EMAIL; await abrir(<Tela><Ajuda /></Tela>, "/ajuda"); expect(texto()).toContain("abre junto com as vendas"); expect(document.querySelector('a[href^="mailto:"]')).toBeNull();
+    process.env.CONTACT_EMAIL = "ajuda@teste.test"; try { await abrir(<Tela><Ajuda /></Tela>, "/ajuda"); expect(acha("Escrever e-mail").getAttribute("href")).toContain("mailto:ajuda@teste.test"); foto("ajuda-contato"); expect(defeitos()).toEqual([]); } finally { delete process.env.CONTACT_EMAIL; }
+  });
+  it("pede a devolução com uma confirmação, e dá para desistir de desistir", async () => {
+    const pedidos: string[] = []; conta([compra("p1", "Doce Jasmim", 1), compra("p2", "Loja Velha", 20)]); rotas["/api/pedidos/"] = (u, m) => { pedidos.push(`${m} ${u.pathname}`); return { status: 200, data: { pedidoEm: Date.now() } }; };
+    await abrir(<Tela><Conta /></Tela>, "/conta"); await ate(() => texto().includes("Mudou de ideia?")); foto("conta-compras"); expect(defeitos()).toEqual([]); expect(texto()).not.toContain("desistir do pacote Kit completo de “Loja Velha”");
+    await toca(/^Pedir devolução do pacote Kit completo de “Doce Jasmim”/); expect(texto()).toMatch(/receber R\$\s49,90 de volta/); foto("conta-devolver"); expect(document.activeElement?.textContent).toBe("Ficar com o pacote"); expect(document.getElementById(document.activeElement!.getAttribute("aria-describedby")!)?.textContent).toMatch(/receber R\$\s49,90/); expect(defeitos()).toEqual([]);
+    await toca("Ficar com o pacote"); expect(document.activeElement?.textContent).toBe("Pedir devolução"); expect(pedidos).toEqual([]);
+    await toca(/^Pedir devolução do/); await toca("Sim, pedir devolução"); expect(pedidos).toEqual(["POST /api/pedidos/p1/devolver"]); await ate(() => document.activeElement?.id === "dev-p1"); expect(texto()).toContain("em até 5 dias"); foto("conta-devolucao-pedida"); expect(defeitos()).toEqual([]);
+  });
+  it("se o pedido falhar, diz por quê e deixa tentar de novo", async () => { conta([compra("p1", "Doce Jasmim", 1)]); rotas["/api/pedidos/"] = () => ({ status: 409, data: { error: "Peça primeiro a devolução dele." } }); await abrir(<Tela><Conta /></Tela>, "/conta"); await toca(/^Pedir devolução do/); await toca("Sim, pedir devolução"); await ate(() => texto().includes("Peça primeiro")); expect(acha("Sim, pedir devolução").getAttribute("aria-disabled")).toBeNull(); });
+  it("compra devolvida não oferece devolver de novo", async () => { conta([compra("p1", "Doce Jasmim", 1, { status: "reembolsado", devolucao: Date.now() })]); await abrir(<Tela><Conta /></Tela>, "/conta"); expect(texto()).toContain("(devolvido)"); expect(texto()).not.toContain("Mudou de ideia?"); expect(texto()).not.toContain("A resposta chega"); });
+});
+describe("contagem de passos", () => {
+  it("cada passo conta uma vez por visita, e quem pula um passo conta nele também", async () => {
+    const foi: string[][] = []; rotas["/api/passo"] = (_, __, b) => { foi.push((b as { passos: string[] }).passos); return { status: 200, data: { ok: true } }; }; sessionStorage.clear();
+    Object.defineProperty(navigator, "webdriver", { value: true, configurable: true }); sessionStorage.clear(); contarPasso("/"); await espera(20); expect(foi, "robô não conta").toEqual([]);
+    Object.defineProperty(navigator, "webdriver", { value: false, configurable: true });
+    const vai = (u: string) => { history.replaceState(null, "", u); contarPasso(location.pathname); };
+    for (const u of ["/v/abc", "/", "/planos", "/propostas", "/criar", "/editor?p=1", "/editor", "/editor"]) vai(u);
+    await espera(20); expect(foi).toEqual([["visita"], ["comecou", "opcoes"], ["editor"]]);
+    sessionStorage.clear(); foi.length = 0; vai("/editor?p=1"); await espera(20); expect(foi).toEqual([["visita"]]);
   });
 });

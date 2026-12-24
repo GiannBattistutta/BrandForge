@@ -29,3 +29,11 @@
 | Nome que é um desenho | "Barbearia Leão" mostra um leão logo no começo; em nome de profissional não ("Coelho Advocacia" começa pela balança) | No comércio o nome é a mascote; na placa do escritório é o sobrenome |
 | Mascote | Bicho citado no nome tira os outros bichos das opções | O time dos Lobos não quer um leão no escudo |
 | Ver por assunto | 15 assuntos numa lista, com o mais procurado primeiro | Quem não sabe que palavra buscar precisa olhar; antes só 60 desenhos apareciam sem busca |
+| Desistir da compra | Pedido por um botão em Conta, até o fim do sétimo dia. A pessoa dona devolve pela Stripe e responde em até 5 dias | A lei dá 7 dias para desistir. Devolver sozinho seria mais rápido, mas mexer em dinheiro sem ninguém olhar é arriscado no começo |
+| Devolução e pacote maior | Com uma devolução pedida, não se compra outro pacote do mesmo logo; pedir a devolução fecha a compra que estava aberta | O pacote maior desconta o que já foi pago. Sem isso, dava para ficar com o Kit por R$ 30,00 |
+| Dinheiro do Pro devolvido | O site avisa a pessoa dona, mas não encerra a assinatura sozinho | Pode ser só uma gentileza, com o Pro continuando |
+| E-mails | Cada um sai uma vez só. Se falhar, a tarefa do dia tenta de novo | Aviso em dobro assusta, e aviso perdido quebra a promessa da tela |
+| Aviso de falha | Um por hora para cada falha, até 15 por dia do site e 5 de telas. Sem e-mail, telefone nem número de logo | Uma falha repetida não pode encher a caixa de ninguém |
+| Aviso de tela travada | Sai sem endereços e diz que o texto pode ser falso | Qualquer estranho pode escrever naquela rota |
+| Contagem | Conta visitas por dia, sem guardar quem é. Resumo toda segunda | Basta para ver onde as pessoas desistem, e não precisa de aviso de cookies |
+| Tapioca | Fica sem desenho próprio | Três desenhos foram à prova cega e nenhum foi lido como tapioca. O primeiro virou o desenho de taco |

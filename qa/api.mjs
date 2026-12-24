@@ -15,6 +15,10 @@ const spec = { v: 1, name: "Doce Afeto", tagline: "Brigadeiros", purpose: "comid
 const conta = { email: `qa-${randomBytes(6).toString("hex")}@brandforge.test`, senha: randomBytes(12).toString("hex") };
 let r;
 r = await call("/api/saude"); ok("saúde", r.status === 200, r.json);
+r = await call("/api/passo", "POST", { passos: ["visita"] }); ok("conta a visita", r.status === 200, r.json);
+r = await call("/api/passo", "POST", { passos: ["pago"] }); ok("o navegador não conta venda: 400", r.status === 400, r.status);
+r = await call("/api/tarefas/diaria"); ok("tarefa do dia fechada para quem não tem a senha", [401, 404].includes(r.status), r.status);
+r = await call("/ajuda"); ok("página de ajuda abre", r.status === 200 && r.buf.includes("Desistir da compra"), r.status);
 r = await call("/api/projetos"); ok("sem login: 401", r.status === 401, r.status);
 const v = { ...spec, layout: "horizontal", mark: { type: "monogram", text: "DA" }, shape: "circle" };
 r = await call("/api/votos", "POST", { opcoes: [spec] }); ok("votação com um logo só: 400", r.status === 400, r.json);
@@ -38,6 +42,10 @@ try {
   r = await call(`/api/projetos/${id}/comprar`, "POST", { pacote: "logo" }); const ped = r.json?.url?.split("pedido=")[1]; ok("abre pedido", !!ped, r.json);
   r = await call(`/api/projetos/${id}/arquivos?f=zip`); ok("pedido aberto ainda não libera: 402", r.status === 402, r.status);
   if (ped) { r = await call("/api/teste/pagar", "POST", { pedido: ped }); ok("paga (simulado)", r.status === 200, r.json); }
+  r = await call("/api/conta"); ok("a conta mostra a compra, sem devolução", r.json?.pedidos?.[0]?.id === ped && r.json.pedidos[0].devolucao === null, r.json);
+  r = await call(`/api/pedidos/${ped}/devolver`, "POST"); const dev = r.json?.pedidoEm; ok("pede devolução", r.status === 200 && dev > 0, r.json);
+  r = await call(`/api/pedidos/${ped}/devolver`, "POST"); ok("pedir de novo não muda a data", r.json?.pedidoEm === dev, r.json);
+  r = await call("/api/pedidos/nao-existe/devolver", "POST"); ok("devolver pedido que não existe: 404", r.status === 404, r.status);
   r = await call(`/api/projetos/${id}/arquivos?f=logo-svg`); ok("Logo libera SVG", r.status === 200 && r.buf.includes("<svg"), r.status);
   r = await call(`/api/projetos/${id}/arquivos?f=cartao`); ok("Logo não libera cartão: 402", r.status === 402, r.status);
   r = await call(`/api/projetos/${id}`, "PUT", { ...spec, name: "Outra Marca" }); console.log("      trocar a marca paga:", r.status, r.json?.error ?? "salvou");

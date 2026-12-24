@@ -12,6 +12,7 @@
 - Compra simulada de pacote, upgrade pela diferença e Pro. Arquivos: PNG, SVG, PDF, versão sem a frase, guia da marca com o tamanho mínimo medido, cartão com sangria, ZIP.
 - Preto e branco vazados de verdade (`src/server/vazar.ts`, biblioteca paper, MIT), comparados com o desenho original em todas as letras e formas.
 - Emoji e outros alfabetos: ficam fora do desenho, com aviso ao lado do campo. O texto salvo não muda.
+- Ajuda (`/ajuda`), pedido de devolução em Conta, e-mails de compra, Pro e devolução, aviso de falha, tarefa diária e contagem de passos. Os e-mails foram conferidos só com um correio de mentira.
 - Celular em 375 px. App instalável e abre sem internet (conferido no Chrome; o painel embutido do Claude bloqueia service worker, e isso não é defeito do app).
 
 ## Escrito, mas nunca testado de verdade
@@ -21,7 +22,7 @@
 ## Falta para vender
 O caminho completo, em 6 blocos, está em `docs/PLANO.md`. Aqui ficam só os detalhes técnicos.
 1. Chaves da Stripe, Turso e Resend; Anthropic é opcional. Os avisos que a Stripe precisa mandar estão em `.env.example`.
-2. Hospedagem e domínio. Preencher `APP_ORIGIN` com o endereço do site **antes do build**: sem ele, o `robots.txt` pede para o Google não ler nada. Criar também uma tarefa diária que chame `faxina()` (`src/server/db.ts`): hoje a limpeza só roda quando alguém usa o site.
+2. Hospedagem e domínio. Preencher `APP_ORIGIN` com o endereço do site **antes do build**: sem ele, o `robots.txt` pede para o Google não ler nada. A tarefa diária já existe (`/api/tarefas/diaria`, marcada em `vercel.json` para as 6h): em hospedagem que não seja a Vercel, chamar esse endereço uma vez por dia com `Authorization: Bearer CRON_SECRET`.
 3. Termos e privacidade: são rascunhos. Precisam de advogado e dos dados da empresa.
 
 ## Critério de pronto
@@ -48,3 +49,8 @@ Sem falha conhecida grave, `npm run check` e `qa/api.mjs` passando, telas boas e
   - 214 ramos, com 13 novos ou separados (moda praia, frango, açougue, cerâmica, terraplanagem, transporte escolar, capoeira, surfe, primeira comunhão, safari, fazendinha...). Palavras parecidas não enganam mais: Pedro não é pedra, Campinas não é camping, roda de samba não é pneu.
   - Arquivos: fundo amarelo continua amarelo em todas as peças, capa do Facebook, e-mail comprido cabe no verso do cartão, SVG com tamanho em milímetros.
   - Conferido: 311 testes, montagem do app, conta e compra simulada no servidor local, folhas de desenho, telas em 375 e 1280 px. O arquivo de desenhos que o celular baixa foi de 153 para 258 KB. Não conferido: celular físico, impressão, bordado.
+- 24/12/2026 (fim da manhã): Bloco 1 do `docs/PLANO.md` terminado.
+  - Novo: página de ajuda, devolução pedida por botão, e-mails depois da compra, limpeza e resumo por tarefa diária, aviso de falha para a pessoa dona e contagem de passos sem identificar ninguém. O código dos e-mails está em `src/server/avisos.ts`.
+  - Desenhos: janela e taco novos; unha, vela e berimbau refeitos. Na prova cega, janela, taco, vela e unha passaram (depois da prova, a vela cheia só perdeu o risco da cera, que sujava o tamanho pequeno); o berimbau é reconhecido, mas com certeza média. A tapioca não passou e ficou de fora. Ramos novos: tapioca e vidraçaria.
+  - Uma revisão feita para quebrar o código novo achou 13 falhas, todas consertadas. A pior deixava ficar com o Kit por R$ 30,00.
+  - Conferido: 355 testes, montagem do app, conta, compra simulada e devolução no servidor local, telas em 375 px. O aviso de falha foi provado chamando o arquivo da montagem de produção, com o banco fora do ar. Não conferido: Stripe, Resend e tarefa diária de verdade, porque faltam as chaves.

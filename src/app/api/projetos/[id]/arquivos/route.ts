@@ -13,7 +13,7 @@ export const GET = route(async (req, { params }: { params: Promise<{ id: string 
   await limit(`baixar:${u.id}`, 80, 3600);
   const want = new URL(req.url).searchParams.get("f") ?? "zip";
   const send = (data: Uint8Array, name: string, type: string) => new Response(data as BodyInit, { headers: { "content-type": type, "content-disposition": `attachment; filename="${name}"`, "cache-control": "private, no-store" } });
-  void track("baixou");
+  track("baixou");
   if (want === "zip") return send(await buildZip(p.spec, p.tier), `${slug(p.spec.name)}.zip`, "application/zip");
   const f = FILES.find((x) => x.id === want);
   if (!f) throw new Fail(404, "Arquivo não encontrado.");
