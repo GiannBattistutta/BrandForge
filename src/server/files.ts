@@ -7,7 +7,7 @@ import { contrast, hexToRgb, hexToOklch, isDark, luminance } from "@/engine/colo
 import { boxOf, fitInto, place, rect, ring, toSvg, type Item, type Scene } from "@/engine/geom";
 import { renderLogo, renderSymbol, TAG_FONT, variantColors, type Variant } from "@/engine/logo";
 import { serverKit } from "@/engine/server-kit";
-import { tamanhoMinimo } from "@/engine/teste";
+import { somePapel, tamanhoMinimo } from "@/engine/teste";
 import { textItems, textWidth } from "@/engine/text";
 import { FONTS, type LogoSpec } from "@/engine/types";
 import { plain } from "@/engine/search";
@@ -127,8 +127,9 @@ async function guidePdf(spec: LogoSpec) {
   const fname = FONTS.find((f) => f.id === spec.font)!.label, tname = FONTS.find((f) => f.id === TAG_FONT[spec.style])!.label;
   // O alfabeto inteiro, com acento: quem recebe o guia precisa ver se a letra serve para o texto dele.
   const sample = (f: string, y: number) => ["ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz", "0123456789 áâãàçéêíóôõú &!?"].flatMap((t, i) => place(textItems(kit, f, t, { size: 46, fill: ink }), Math.min(1, 1048 / textWidth(kit, f, t, 46)), 70, y + i * 64));
-  page([...say("Letras", 40, 70, 100), ...say(`${fname}: nome e títulos`, 22, 70, 170, soft), ...sample(spec.font, 236), ...say(`${tname}: textos e complementos`, 22, 70, 450, soft), ...sample(TAG_FONT[spec.style], 516),
-    ...wrap("As duas famílias são gratuitas no Google Fonts, com licença aberta para uso comercial. No logo, as letras já estão em curvas.", 18, 70, 740, 900)]);
+  const umaSo = fname === tname;
+  page([...say("Letras", 40, 70, 100), ...say(`${fname}: ${umaSo ? "nome, títulos e textos" : "nome e títulos"}`, 22, 70, 170, soft), ...sample(spec.font, 236), ...(umaSo ? [] : [...say(`${tname}: textos e complementos`, 22, 70, 450, soft), ...sample(TAG_FONT[spec.style], 516)]),
+    ...wrap(`${umaSo ? "A letra é gratuita" : "As duas famílias são gratuitas"} no Google Fonts, com licença aberta para uso comercial. No logo, as letras já estão em curvas.`, 18, 70, umaSo ? 460 : 740, 900)]);
   // As mesmas peças da tela "Na prática": mostram o logo em uso, com os dados da pessoa.
   const peca = (kind: AppKind, x: number, y: number, w: number, h: number): Item[] => {
     const a = renderApp(kind, spec, kit), e = Math.min(w / a.w, h / a.h), dx = x + (w - a.w * e) / 2, dy = y + (h - a.h * e) / 2;
@@ -172,7 +173,7 @@ const destaqueNoLogo = (s: LogoSpec) => renderLogo(s, serverKit(), { pad: 0 }).i
 /** Uma linha por situação, com o nome do arquivo. Só cita o que está neste pacote. */
 function leiaMe(s: LogoSpec, tier: Tier) {
   const n = slug(s.name), id = covers(tier, "identidade"), kit = covers(tier, "kit"), c = s.colors, outro = outroClaro(s) ? "claro" : "escuro";
-  const some = contrast(c.text, "#ffffff") < 1.8 && s.layout !== "block" && s.layout !== "badge";
+  const some = somePapel(s);
   const linhas: [string, string][] = [
     ["Mandar no WhatsApp ou postar", `logo/${n}-logo-com-fundo.png`],
     ["Colocar no site, no Canva ou em cima de uma foto", `logo/${n}-logo.png (sem fundo)`],

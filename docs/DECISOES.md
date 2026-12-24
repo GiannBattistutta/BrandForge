@@ -19,3 +19,9 @@
 | Aviso de voto | Dentro do app, sem e-mail nem notificação do celular | Não pede dado novo de ninguém |
 | Ideias de nome | Quatro prontas por ramo mais combinações, e a palavra da pessoa entra sem "da" nem "do" ("Cozinha Ana") | O app não adivinha o gênero de ninguém; quem escreve "da Ana" recebe "Cozinha da Ana" |
 | Resumo da entrevista | "Já sei, toque para mudar" fica embaixo da pergunta | Em cima, escondia o botão principal nos celulares pequenos |
+| Pedido escrito | A palavra vale pelo que está ao lado: "não quero rosa" recusa, "com uma pomba" pede, "quero passar confiança" não pede pássaro | Palavra solta engana; o app mostra o que entendeu e deixa corrigir |
+| Resposta do editor | Diz o que fez, o que não deu e abre a parte certa quando o pedido é vago ("outra letra") | Dizer "pronto" sem mudar nada é pior do que dizer que não entendeu |
+| Cor da letra pedida | Escurece ou clareia até passar no teste do próprio app, e avisa | O app não pode entregar o que ele mesmo reprova |
+| Tintas (CMYK) | Pelo perfil de cor; cinza e quase preto só na tinta preta | Letra pequena em quatro tintas borra se a máquina desalinhar |
+| Quebra de linha | "Dona Panela / da Cida": o "da" pode abrir a linha de baixo | Um cliente de teste estranhou, mas é o costume da tipografia e fica bem nas imagens |
+| Iniciais | Ficam as da pessoa; só "CU", "SS" e "KK" nunca saem | Trocar "AS" por "A" some com o sobrenome de quem pediu |

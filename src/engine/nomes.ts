@@ -117,6 +117,7 @@ jazz|Quarteto|Jazz|Meia-Luz;Nota Azul;Compasso;Sala Pequena
 gospel|Voz|Louvor|Nova Canção;Voz e Paz;Harpa Viva;Canto de Fé
 futebol|Unidos|FC|Pelada de Quinta;Bola Murcha;Canela de Ouro;Madrugada FC
 volei|Vôlei|Vôlei|Bola no Alto;Rede Alta;Manchete;Saque Forte
+tenis de mesa|Clube|Mesa|Mesa Doze;Ponto na Mesa;Efeito Certo;Bola Branca
 tenis|Tênis|Tennis|Areia Quente;Set Point;Bola na Linha;Raquetada
 basquete|Basquete|Basquete|Cesta de Três;Aro Alto;Quadra Cheia;Garrafão
 corrida|Corredores|Corre|Passada Longa;Quilômetro Zero;Fôlego Novo;Acorda e Corre

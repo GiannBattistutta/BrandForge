@@ -27,6 +27,8 @@ const falta = (v: number) => num(Math.floor(v * 10) / 10);
 
 /** O nome vai escrito sobre a própria cor na placa e no selo cheio; nos outros, sobre o fundo. */
 export const sobreCor = (s: LogoSpec) => s.layout === "block" || (s.layout === "badge" && solid(s.shape));
+/** As letras são claras e ficam soltas no papel: impresso em folha branca, o nome desaparece. */
+export const somePapel = (s: LogoSpec) => !sobreCor(s) && contrast(s.colors.text, "#ffffff") < 1.8;
 /** Formas abstratas usam a cor dos detalhes direto no fundo. No desenho comum ela só preenche por dentro do contorno. */
 const detalheNoFundo = (s: LogoSpec) => s.mark.type === "geo" && s.layout !== "wordmark" && s.layout !== "block" && !solid(s.shape);
 /** As letras do símbolo, quando sozinhas num círculo parecem ©, ® ou ℗. */

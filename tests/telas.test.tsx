@@ -279,6 +279,13 @@ describe("editor", () => {
     await abre({ ...propose(brief, 1)[0], tagline: "" }); await toca("Baixar"); foto("editor-baixar"); expect(texto()).toContain("19,90");
     await toca("Comprar Logo"); expect(nav.push.mock.calls[0][0]).toMatch(/^\/entrar\?volta=/);
   });
+  it("letra branca é avisada antes da compra, e só quando some no papel", async () => {
+    const branco = { primary: "#6fbf73", accent: "#6fbf73", text: "#ffffff", bg: "#0c1a10" };
+    await abre({ ...propose(brief, 1)[0], layout: "stacked", colors: branco }); await toca("Baixar"); foto("editor-baixar-branco"); expect(texto()).toContain("somem em papel branco");
+  });
+  it("letra branca dentro de um bloco de cor não dá aviso", async () => {
+    await abre({ ...propose(brief, 1)[0], layout: "block", colors: { primary: "#0b3d2e", accent: "#ffb22e", text: "#ffffff", bg: "#ffffff" } }); await toca("Baixar"); expect(texto()).not.toContain("somem em papel branco");
+  });
   describe("com conta", () => {
     const base = propose(brief, 1)[0]; let noServidor: LogoSpec, estado = 200, criados = 0, puts = 0;
     beforeEach(() => {

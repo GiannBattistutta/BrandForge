@@ -42,6 +42,12 @@ describe("o que o conferente achou nos consertos", () => {
   it("o ramo dito fora do nome ganha do nome", () => { for (const [t, p] of [["igreja Nova Aliança", "igreja"], ["loja de sapatos se chama Pé Direito", "beleza"], ["encontro da família Souza na fazenda", "pessoal"], ["chá de panela da Bia", "evento"], ["minha loja se chama Pizza Mania", "comida"], ["clube de tiro", "time"]]) expect(le(t).purpose, t).toBe(p); });
   it("motoboy continua motoboy e delivery de açaí é açaí", () => { expect(le("motoboy, faço entregas em Campinas").icons).toContain("motorcycle"); expect(le("delivery de açaí").purpose).toBe("comida"); expect(le("delivery de comida").purpose).toBe("comida"); });
   it("palavra de conversa e cor não viram desenho", () => { for (const [t, i] of [["quero passar confiança, contabilidade", "bird"], ["lavanderia, lavar e passar", "bird"], ["igreja, cor verde", "palette"], ["barbearia verde", "plant"], ["peças de barro", "puzzle-piece"]]) expect(le(t).icons ?? [], t).not.toContain(i); expect(le("quero uma pomba na logo da igreja").icons?.[0]).toBe("bird"); });
+  it("tênis é calçado na loja, bola na quadra e raquete na mesa", () => {
+    expect(le("loja de tênis").icons?.[0]).toBe("sneaker"); expect(le("loja de tênis").icons).not.toContain("tennis-ball");
+    for (const s of propose({ ...emptyBrief(), name: "Passo Certo", purpose: "loja", about: "loja de tênis" }, 24)) if (s.mark.type === "icon") expect(s.mark.id).not.toBe("tennis-ball");
+    expect(le("aula de tênis").icons?.[0]).toBe("tennis-ball"); expect(le("loja de raquetes de tênis").icons).toContain("racquet");
+    expect(le("tênis de mesa").icons?.[0]).toBe("ping-pong"); expect(le("tênis de mesa").icons).not.toContain("tennis-ball");
+  });
   it("iniciais de gente ficam; as que envergonham, não", () => { const casos = { "Ana Souza": "AS", "Paula Tavares": "PT", "Carla Vieira": "CV", "ZÉ DA PIZZA": "ZP", "VÓ MARIA": "VM", "JM Transportes": "JM", "Navalha de Ouro": "N", "Boteco 27": "B27", "Casa Única": "C", "Carlos Uchôa": "C", "Sérgio Santos": "S" }; for (const [n, i] of Object.entries(casos)) expect(initials(n), n).toBe(i); });
   it("bicho amarelo sai de uma cor só, e dourado, bege e vinho ganham cor vizinha", () => {
     for (const s of propose({ ...emptyBrief(), name: "Amigo Fiel", purpose: "pet", colors: ["amarelo"] }, 24)) if (s.mark.type === "icon" && ["cat", "dog", "rabbit"].includes(s.mark.id)) expect(s.mark.look, s.mark.id).not.toBe("duo");

@@ -18,13 +18,15 @@ const CURTAS = new Set(["dj", "mc", "ia", "tv"]);
 export const BALLS = new Set(["soccer-ball", "basketball", "volleyball", "tennis-ball"]);
 const index = Object.entries(tags as Record<string, string>).map(([id, t]) => [id, plain(t).split(/\s+/), palavras(t)] as const);
 
+/** A busca corta plurais ("tênis" vira "teni"): a chave precisa passar pelo mesmo corte, senão a regra nunca vale. */
+function porRaiz(t: Record<string, string[]>) { return Object.fromEntries(Object.entries(t).map(([w, ps]) => [raiz(w), ps])) as Record<string, string[] | undefined>; }
 /** Palavras que mudam de sentido conforme o uso: "Oficina do Saber" é escola, não mecânica. */
-const SO_EM: Record<string, string[]> = {
+const SO_EM = porRaiz({
   oficina: ["loja"], shop: ["pet"], terra: ["ong", "escola"], design: ["profissional"], designer: ["profissional"], produto: ["app"],
-  fazenda: ["loja", "comida", "pet", "pessoal", "evento"], sitio: ["loja", "comida", "pet", "pessoal", "evento"], banho: ["loja"], obra: ["loja", "profissional"], tenis: ["time"], limpeza: ["loja"], feira: ["loja", "comida"], familia: ["pessoal", "ong", "igreja"], amor: ["casal", "pessoal"], paixao: ["casal"], comunidade: ["ong", "igreja"], canal: ["canal"], festa: ["evento"], compra: [], cha: ["comida", "loja"], controle: ["canal", "time"], aluguel: ["app"], peca: ["escola", "saude"],
-};
+  fazenda: ["loja", "comida", "pet", "pessoal", "evento"], sitio: ["loja", "comida", "pet", "pessoal", "evento"], banho: ["loja"], obra: ["loja", "profissional"], tenis: ["time", "escola", "saude", "evento"], limpeza: ["loja"], feira: ["loja", "comida"], familia: ["pessoal", "ong", "igreja"], amor: ["casal", "pessoal"], paixao: ["casal"], comunidade: ["ong", "igreja"], canal: ["canal"], festa: ["evento"], compra: [], cha: ["comida", "loja"], controle: ["canal", "time"], aluguel: ["app"], peca: ["escola", "saude"],
+});
 /** Tira do texto as palavras que enganariam a busca de símbolos nesta finalidade. */
-export const noSentido = (text: string, purpose?: string) => text.split(/(\s+)/).filter((w) => { const only = SO_EM[raiz(plain(w).replace(/[^a-z]/g, ""))]; return !only || !purpose || only.includes(purpose); }).join("");
+export const noSentido = (text: string, purpose?: string) => (!/raquet|quadra|aula|torneio/i.test(text) && (purpose === "loja" || purpose === "beleza") ? text.replace(/(?<!\p{L})t[êe]nis(?!\p{L})/giu, "calçado") : text.replace(/t[êe]nis de mesa/giu, "pingue-pongue")).split(/(\s+)/).filter((w) => { const only = SO_EM[raiz(plain(w).replace(/[^a-z]/g, ""))]; return !only || !purpose || only.includes(purpose); }).join("");
 
 /** Símbolos cujas palavras combinam com o texto. `loose` é a busca digitada: aceita palavra pela metade. */
 export function matchIcons(text: string, max = 12, loose = false): string[] {
