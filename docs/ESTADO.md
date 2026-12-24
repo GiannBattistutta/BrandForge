@@ -19,6 +19,7 @@
 - iPhone e Android físicos. Impressão em gráfica.
 
 ## Falta para vender
+O caminho completo, em 6 blocos, está em `docs/PLANO.md`. Aqui ficam só os detalhes técnicos.
 1. Chaves da Stripe, Turso e Resend; Anthropic é opcional. Os avisos que a Stripe precisa mandar estão em `.env.example`.
 2. Hospedagem e domínio. Preencher `APP_ORIGIN` com o endereço do site **antes do build**: sem ele, o `robots.txt` pede para o Google não ler nada. Criar também uma tarefa diária que chame `faxina()` (`src/server/db.ts`): hoje a limpeza só roda quando alguém usa o site.
 3. Termos e privacidade: são rascunhos. Precisam de advogado e dos dados da empresa.
