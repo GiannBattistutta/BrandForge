@@ -9,10 +9,10 @@ O agente da noite escolhe daqui, de cima para baixo, e acrescenta o que encontra
 
 ## Bom ter
 - Mais ramos em `src/engine/niches.ts` e mais desenhos (hoje são 182 ramos e 280 desenhos).
-- Votação: avisar quem criou quando chegar voto novo, sem pedir e-mail de quem vota.
 - Alfabeto completo na página de letras do guia da marca.
-- Comparar o logo atual com uma versão anterior.
-- Página por tipo de logo (barbearia, time, casamento) para busca no Google.
+- Páginas por tipo: olhar no Google Search Console quais trazem gente e escrever mais tipos parecidos (depende do domínio).
+- Etiqueta do Kit: imprimir também o telefone, quando a pessoa preencher.
+- Editor em tela de 320 px: o logo fica pequeno em cima dos botões.
 - Textos do cartão em mais de um modelo.
 
 ## Precisa de decisão da pessoa dona

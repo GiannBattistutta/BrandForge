@@ -9,6 +9,8 @@ import { STYLE_IDS, type StyleId } from "./types";
  *  relevante ainda sem resposta. Assim, o que a pessoa já contou no texto livre não é perguntado de novo. */
 export type Duel = { a: StyleId; b: StyleId; pick: "a" | "b" | "ambas" | "nenhuma" };
 export type Answers = {
+  /** O `about` veio da página de um tipo de logo, não da pessoa: cai se ela disser que é para outra coisa. */
+  daPagina?: true;
   about?: string; purpose?: string; name?: string; tagline?: string; feel?: string[];
   duels?: Duel[]; bother?: string; tie?: StyleId | "tanto-faz"; symbol?: NonNullable<Brief["symbol"]>; colors?: string[]; icons?: string[];
 };

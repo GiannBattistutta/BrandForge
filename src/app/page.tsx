@@ -22,7 +22,8 @@ export default function Home() {
         <p className="balao">Entendi: comida, Doce Afeto, sofisticação. Qual destes dois combina mais?</p>
       </div>
     </div></section>
-    <section className="sec"><div className="larga"><h2>Um logo para cada coisa sua</h2><Usos /></div></section>
+    <section className="sec"><div className="larga"><h2>Um logo para cada coisa sua</h2><Usos />
+      <p style={{ marginTop: "1.25rem" }}><Link href="/logo-para" className="bt">Ver dicas por tipo de logo</Link></p></div></section>
     <section className="sec"><div className="larga duas">
       <div className="pilha"><h2>Seu logo é testado antes de você pagar</h2>
         <p>Um logo bonito na tela pode sumir no cartão, na placa ou na camisa bordada. Aqui a gente mede o seu, com o seu nome e a sua frase.</p>

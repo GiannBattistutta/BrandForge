@@ -162,3 +162,9 @@ export function propose(brief: Brief, count = 12, round = 0): LogoSpec[] {
   }
   return out;
 }
+
+/** Montagens diferentes entre si mostram melhor o que dá para fazer do que várias parecidas. */
+export function variados(all: LogoSpec[], n: number): LogoSpec[] {
+  const seen = new Set<string>(), pick = all.filter((s) => { const k = `${s.layout}${s.mark.type}`; return !seen.has(k) && seen.add(k); });
+  return [...pick, ...all.filter((s) => !pick.includes(s))].slice(0, n);
+}

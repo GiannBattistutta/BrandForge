@@ -3,10 +3,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { LogoSpec } from "@/engine/types";
-import { abrirNoEditor, api, local } from "@/lib/client";
+import { jaVistos, novosEm, vistos, votosEm } from "@/components/VotosNovos";
+import { abrirNoEditor, api, ApiError, local } from "@/lib/client";
 
 type Opcao = { spec: LogoSpec; svg: string; fala: string };
-const votosEm = (n: number) => (n === 0 ? "Nenhum voto" : n === 1 ? "1 voto" : `${n} votos`);
 const eu = () => { let e = local.get("eleitor"); if (!e) { e = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join(""); local.set("eleitor", e); } return e; };
 
 export function Votacao({ id, opcoes, votos: inicio, ate }: { id: string; opcoes: Opcao[]; votos: number[]; ate: number }) {
@@ -26,7 +26,26 @@ export function Votacao({ id, opcoes, votos: inicio, ate }: { id: string; opcoes
   });
   const link = () => `${location.origin}/v/${id}`;
   const copiar = () => tenta(async () => { try { await navigator.clipboard.writeText(link()); setMsg("Link copiado. Cole onde quiser."); } catch { setErro(`Não deu para copiar. O link é ${link()}`); } });
-  const atualizar = () => tenta(async () => { const r = await api<{ votos: number[] }>(`/api/votos/${id}`); setVotos(r.votos); const n = r.votos.reduce((a, b) => a + b, 0); setMsg(`Atualizado: ${votosEm(n).toLocaleLowerCase("pt-BR")}.`); });
+  // Os votos chegam sozinhos enquanto quem criou está olhando, e na hora em que volta do WhatsApp.
+  useEffect(() => {
+    if (!dono) return;
+    let on = true, t: ReturnType<typeof setTimeout> | undefined, era = Math.max(inicio.reduce((a, b) => a + b, 0), jaVistos(id));
+    vistos(id, era);
+    const ver = async () => {
+      clearTimeout(t);
+      if (document.visibilityState === "hidden") return;
+      try {
+        const r = await api<{ votos: number[] }>(`/api/votos/${id}`), n = r.votos.reduce((a, b) => a + b, 0);
+        if (!on) return;
+        // Resposta atrasada não apaga voto que já apareceu.
+        if (n >= era) { setVotos(r.votos); vistos(id, n); if (n > era) setMsg(`${n - era === 1 ? "Chegou" : "Chegaram"} ${novosEm(n - era)}.`); era = n; }
+      } catch (e) { if (!on || (e as ApiError).status === 404) return; } // Sem internet, a próxima volta tenta de novo.
+      t = setTimeout(ver, 15_000);
+    };
+    void ver();
+    document.addEventListener("visibilitychange", ver);
+    return () => { on = false; clearTimeout(t); document.removeEventListener("visibilitychange", ver); };
+  }, [dono, id, inicio]);
   const remover = () => tenta(async () => { await api(`/api/votos/${id}`, "DELETE", { chave }); const { [id]: _, ...resto } = local.get("votacoes") ?? {}; local.set("votacoes", resto); local.set("abertas", (local.get("abertas") ?? []).filter((x) => x.id !== id)); nav.replace("/propostas"); });
   const tocar = (i: number) => { if (!dono) return void votar(i); nav.push(abrirNoEditor(opcoes[i].spec)); };
   const fim = new Date(ate).toLocaleDateString("pt-BR", { day: "numeric", month: "long", timeZone: "America/Sao_Paulo" });
@@ -35,10 +54,10 @@ export function Votacao({ id, opcoes, votos: inicio, ate }: { id: string; opcoes
 
   return <div className="larga">
     <div className="cabeca"><h1>{dono ? `Votação: ${nome}` : `Qual logo você prefere para ${nome}?`}</h1>
-      <p className="suave">{dono ? "Mande o link para quem você confia. Os votos aparecem aqui." : "Toque no que mais gostar. Não precisa de conta."}</p>
+      <p className="suave">{dono ? "Mande o link para quem você confia. Os votos aparecem aqui sozinhos." : "Toque no que mais gostar. Não precisa de conta."}</p>
       {dono && <div className="linha">
         <a className="bt forte" target="_blank" rel="noopener" href={`https://wa.me/?text=${encodeURIComponent(`Me ajuda a escolher o logo de ${nome}? É só tocar no preferido: ${link()}`)}`}>Enviar no WhatsApp</a>
-        <button className="bt" onClick={copiar}>Copiar link</button><button className="bt" onClick={atualizar}>Atualizar votos</button></div>}
+        <button className="bt" onClick={copiar}>Copiar link</button></div>}
     </div>
     <ul className="grade dois votos">{opcoes.map((o, i) => <li key={i} className={`prop${meu === i && !dono ? " meu" : ""}`}>
       <button className="abrir" aria-pressed={dono ? undefined : meu === i} aria-disabled={indo >= 0 || undefined} aria-label={dono ? `Escolher logo ${i + 1}: ${o.fala}` : `Votar no logo ${i + 1}: ${o.fala}`} onClick={() => tocar(i)}>

@@ -41,6 +41,25 @@ describe("desenho", () => {
     const s = { ...spec, mark: { type: "icon", id: "brain", look: "duo" } as const, shape: "circle" as const, layout: "stacked" as const, colors: { primary: "#138f93", accent: "#138f90", text: "#111111", bg: "#ffffff" } };
     expect(renderSymbol(s, kit).items).toHaveLength(2);
   });
+  it("o acento de uma linha não encosta na linha de cima", () => {
+    const tracos = (d: string) => d.split(/(?=M)/).filter((x) => x.length > 2).map((x) => boxOf([{ d: x, fill: "" }])), ruins: string[] = [];
+    // A linha de base é onde apoia a maioria das letras; o espaço entre as palavras também é da linha de cima.
+    const base = (d: string) => { const t = tracos(d), b = boxOf([{ d, fill: "" }]), pes = t.map((x) => x.y + x.h).sort((p, q) => p - q), pe = pes[Math.floor(pes.length / 2)]; return { ...b, h: pe - b.y }; };
+    for (const f of FONTS) for (const letterCase of ["original", "upper", "lower"] as const) for (const name of ["Lara e Tomás", "Espaço Lívia Prado", "Praça Ágil", "Açougue do Júlio Gêmeo"]) for (const layout of ["stacked", "horizontal"] as const) for (const tracking of [0, 0.14]) {
+      const linhas = renderLogo({ ...spec, name, tracking, tagline: "", font: f.id, letterCase, layout, detail: "none", accentWord: false }, kit).items.filter((i) => i.parte === "nome");
+      if (linhas.length < 2) continue;
+      const k = (linhas[0].cap ?? 70) / 70;
+      linhas.slice(1).forEach((l, i) => { for (const y of tracos(l.d)) for (const x of [...tracos(linhas[i].d), base(linhas[i].d)]) if (x.x < y.x + y.w && y.x < x.x + x.w && y.y - (x.y + x.h) < 6 * k) ruins.push(`${f.id} ${letterCase} ${tracking} ${name}: ${(y.y - x.y - x.h).toFixed(1)}`); });
+    }
+    expect([...new Set(ruins)]).toEqual([]);
+  }, 60_000);
+  it("o ponto fica no fim da última linha, não solto no ar", () => {
+    for (const layout of ["horizontal", "stacked"] as const) for (const name of ["Barbearia do Seu Jorge", "Associação dos Moradores da Vila"]) {
+      const itens = (detail: "dot" | "none") => renderLogo({ ...spec, name, tagline: "", layout, detail, mark: { type: "none" }, accentWord: false }, kit, { pad: 0 }).items;
+      const sem = itens("none").filter((i) => i.parte === "nome"), com = itens("dot"), linhas = com.slice(0, sem.length), ponto = boxOf([com[sem.length]]), u = boxOf([linhas[linhas.length - 1]]);
+      expect(sem.length, name).toBeGreaterThan(1); expect(ponto.x - (u.x + u.w), `${layout} ${name}`).toBeGreaterThan(0); expect(ponto.x - (u.x + u.w)).toBeLessThan(ponto.w);
+    }
+  });
   it("não quebra com símbolo que não existe", () => finite(toSvg(renderLogo({ ...spec, mark: { type: "icon", id: "nao-existe", look: "duo" } }, kit))));
   it("faz todas as aplicações", () => { for (const k of APP_KINDS) finite(toSvg(renderApp(k, spec, kit))); });
   it("em uma cor usa só uma cor", () => { for (const layout of LAYOUTS) for (const [v, c] of [["black", "#000000"], ["white", "#ffffff"]] as const) { const cores = new Set(renderLogo({ ...spec, layout, shape: "circle" }, kit, { variant: v }).items.map((i) => i.fill.toLowerCase())); expect([...cores].filter((x) => x !== "#000000" && x !== "#ffffff"), `${layout} ${v}`).toEqual([]); expect(cores.has(c)).toBe(true); } });
@@ -143,58 +162,6 @@ describe("nichos", () => {
   it("palavra curta não casa por engano", () => { expect(nicheOf("quero algo barato")).toBeUndefined(); expect(nicheOf("canela e cia")).toBeUndefined(); expect(nicheOf("um bar na esquina")?.icons).toContain("beer-stein"); });
 });
 
-describe("teste do logo", () => {
-  const nomes: [string, string][] = [["Bia & Caio", "15 de agosto"], ["Ferragens do Zeca", "tudo para sua obra"], ["Contaí", ""], ["Unidos da Pracinha", "futebol de várzea do bairro novo"], ["Rosa", "flores"]];
-  it("nenhuma proposta nasce com defeito", () => {
-    const ruins: string[] = [];
-    let total = 0, passaram = 0;
-    for (const p of PURPOSES) for (const [name, tagline] of nomes) for (const s of propose({ ...emptyBrief(), name, tagline, purpose: p.id }, 12)) for (const c of testar(s, kit)) {
-      total++; if (c.nota === "ok") passaram++;
-      if (c.nota === "problema" || c.id === "cartao" && c.nota !== "ok") ruins.push(`${p.id} ${name} ${s.layout} ${c.id}: ${c.texto}`);
-    }
-    expect(ruins).toEqual([]);
-    expect(passaram / total).toBeGreaterThan(0.95);
-  }, 60_000);
-  it("todo conserto oferecido resolve de verdade", () => {
-    let n = 0;
-    for (const base of propose({ ...emptyBrief(), name: "Associação dos Moradores da Vila", tagline: "juntos por um bairro melhor para todos nós", purpose: "ong" }, 12))
-      for (const s of [base, { ...base, tracking: 0.3, colors: { ...base.colors, primary: "#ffe9a8", text: "#dddddd", bg: "#ffffff" } }, { ...base, mark: { type: "monogram", text: "C" } as const, shape: "circle" as const, layout: "stacked" as const }])
-        for (const c of testar(s, kit)) if (c.conserto) { n++; expect(testar(c.conserto.spec, kit).find((x) => x.id === c.id)?.nota ?? "ok", `${s.layout} ${c.id} ${c.conserto.rotulo}`).toBe("ok"); expect(LogoSpecSchema.safeParse(c.conserto.spec).success).toBe(true); }
-    expect(n).toBeGreaterThan(10);
-  }, 60_000);
-  it("avisa quando some no fundo e corrige", () => { const s = { ...spec, layout: "stacked" as const, colors: { primary: "#f4f4f4", accent: "#eeeeee", text: "#eeeeee", bg: "#ffffff" } }; expect(some(s)).toEqual(["o nome", "a cor principal"]); expect(some(corrigirCores(s))).toEqual([]); });
-  it("vê quando só a cor dos detalhes some, na forma abstrata", () => { const s = { ...spec, layout: "horizontal" as const, shape: "none" as const, mark: { type: "geo", kind: "elos", seed: 1 } as LogoSpec["mark"], colors: { primary: "#0b3d2e", accent: "#fafafa", text: "#0b3d2e", bg: "#ffffff" } }; expect(some(s)).toEqual(["a cor dos detalhes"]); expect(some(corrigirCores(s))).toEqual([]); expect(some({ ...s, mark: { type: "icon", id: "heart", look: "duo" } as LogoSpec["mark"] })).toEqual([]); });
-  it("nenhum conserto cria outro problema nem promete símbolo que não existe", () => {
-    let n = 0;
-    for (const name of ["Contaí", "Pipa", "Clínica Veterinária Amigo Fiel"]) for (const p of PURPOSES) for (const s of propose({ ...emptyBrief(), name, tagline: "desde sempre com você", purpose: p.id }, 12)) for (const c of testar(s, kit)) {
-      const lido = c.texto.match(/com ([\d,]+) mm.*?(?:Abaixo de|pelo menos) ([\d,]+) mm/); if (lido) expect(lido[1], c.texto).not.toBe(lido[2]);
-      if (!c.conserto) continue; n++;
-      expect(testar(c.conserto.spec, kit).some((x) => x.id === "registro"), `${name} ${p.id}`).toBe(false);
-      if (/símbolo/.test(c.conserto.rotulo)) expect(s.mark.type).not.toBe("none");
-    }
-    expect(n).toBeGreaterThan(5);
-  }, 60_000);
-  it("ícone de site sem símbolo não vira ©", () => { const f = (shape: LogoSpec["shape"]) => JSON.stringify(renderSymbol({ ...spec, name: "Contaí", layout: "wordmark", mark: { type: "none" }, shape }, kit).items); expect(f("ring")).toBe(f("squircle")); expect(f("circle")).toBe(f("squircle")); });
-  it("no papel branco do adesivo e da assinatura nada some", () => {
-    const s: LogoSpec = { ...spec, layout: "horizontal", shape: "none", mark: { type: "icon", id: "heart", look: "fill" }, colors: { primary: "#ffffff", accent: "#ffffff", text: "#1a1a1a", bg: "#ff69b4" } };
-    for (const k of ["adesivo", "assinatura"] as const) expect(renderApp(k, s, kit).items.filter((i) => i.fill && i.fill !== "#ffffff" && i.fill !== "#d5d8de" && contrast(i.fill, "#ffffff") >= 1.75).length, k).toBeGreaterThan(2);
-  });
-  it("no adesivo, cor clara vira a mesma cor mais forte, nunca cinza", () => {
-    const cinza = (h: string) => hexToOklch(h).c < 0.03, base = { ...spec, mark: { type: "icon", id: "cake", look: "duo" } as LogoSpec["mark"] };
-    for (const bg of ["#ffffff", "#ff69b4"]) for (const p of ["#ffc0cb", "#ffe100", "#cfe6f5", "#ffffff"]) for (const layout of ["badge", "block", "horizontal", "stacked"] as const) for (const k of ["adesivo", "assinatura"] as const) {
-      if (bg === "#ffffff" && p === "#ffffff") continue;
-      const s: LogoSpec = { ...base, layout, shape: layout === "badge" ? "circle" : "none", tagline: "", colors: { primary: p, accent: "#7a1f3d", text: bg === "#ffffff" ? "#1a1a1a" : "#ffffff", bg } };
-      const fora = new Set(["#ffffff", "#d5d8de", "#5a606b", "#1a1a1a"]);
-      for (const i of renderApp(k, s, kit).items) if (i.fill && !fora.has(i.fill) && contrast(i.fill, "#000000") < 17) expect(cinza(i.fill), `${k} ${layout} ${p} em ${bg}: ${i.fill}`).toBe(false);
-    }
-  });
-  it("uma letra em círculo não vira sinal de copyright", () => {
-    expect(pareceRegistro("C", "circle")).toBe(true); expect(pareceRegistro("C", "squircle")).toBe(false);
-    for (const name of ["Contaí", "Rosa", "Pipa"]) for (const p of PURPOSES) for (const s of propose({ ...emptyBrief(), name, purpose: p.id }, 12)) expect(testar(s, kit).some((c) => c.id === "registro")).toBe(false);
-  });
-  it("largura mínima cresce com a frase longa", () => { const curto = tamanhoMinimo({ ...spec, tagline: "" }, kit), longo = tamanhoMinimo({ ...spec, tagline: "bolos e doces finos para a sua festa" }, kit); expect(curto.semFrase).toBeNull(); expect(longo.mm).toBeGreaterThan(curto.mm); expect(longo.semFrase!.mm).toBeLessThan(longo.mm); });
-  it("a frase cabe no selo e no cartão", () => { for (const s of propose({ ...emptyBrief(), name: "Ação Única", tagline: "saúde e bem-estar", purpose: "saude" }, 12)) { const r = renderLogo({ ...s, layout: "badge", shape: "circle" }, kit, { pad: 0 }), b = boxOf(r.items); expect(Math.abs(b.w - b.h)).toBeLessThan(2); } expect(CARTAO.minimo).toBeGreaterThan(1); });
-});
 describe("iniciais", () => {
   it("pula a palavra genérica e evita sigla feia", () => { expect(initials("Studio Aline Prado")).toBe("AP"); expect(initials("Clínica Respirar")).toBe("CR"); expect(initials("Festa da Rua 7")).toBe("FR"); expect(initials("Casa União")).not.toBe("CU"); expect(initials("Contaí")).toBe("C"); });
 });

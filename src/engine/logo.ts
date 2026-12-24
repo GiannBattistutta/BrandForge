@@ -55,11 +55,19 @@ const legivel = (s: LogoSpec): LogoSpec => ({ ...s, name: limpa(s.name) || s.nam
 
 type Ctx = { spec: LogoSpec; kit: Kit; c: LogoSpec["colors"]; p: Paint };
 
+/** Quanto a linha de baixo precisa descer para não encostar na de cima. A de cima vale como cheia até a linha de base,
+ *  de ponta a ponta: em "LARA E / TOMÁS" o acento subia no espaço entre as palavras e virava uma vírgula.
+ *  O que desce (ç, g, p) conta traço por traço, porque longe do acento não atrapalha. */
+function folga(cima: Item[], baixo: Item[]): number {
+  const tracos = (xs: Item[]) => xs.flatMap((x) => x.d.split(/(?=M)/).filter((d) => d.length > 2).map((d) => boxOf([{ d, fill: "" }])));
+  const t = boxOf(cima), a = [...tracos(cima), { ...t, h: Math.max(0, -t.y) }];
+  return Math.max(0, ...tracos(baixo).flatMap((y) => a.filter((x) => x.x < y.x + y.w + 5 && y.x < x.x + x.w + 5).map((x) => x.y + x.h - y.y)));
+}
+
 function nameBlock({ spec, kit, c, p }: Ctx, align: "left" | "center", maxChars: number, textColor = c.text): Item[] {
   const lines = quebra(cased(spec.name, spec.letterCase), (t) => textWidth(kit, spec.font, t, 100, spec.tracking), maxChars * 54);
   const words = spec.name.split(" ").length;
   const accent = p.mono ? textColor : ensureContrast(c.primary, textColor === c.text ? c.bg : c.primary, textColor === c.text ? 3 : 1);
-  const step = spec.letterCase === "upper" ? 92 : 104;
   let items: Item[] = [];
   const rows = lines.map((line, i) => {
     const last = i === lines.length - 1;
@@ -74,14 +82,17 @@ function nameBlock({ spec, kit, c, p }: Ctx, align: "left" | "center", maxChars:
       }
     } else row = textItems(kit, spec.font, line, o);
     const b = boxOf(row);
-    return { row: place(row, 1, -b.x, i * step), w: b.w };
+    return { row: place(row, 1, -b.x, 0), w: b.w };
   });
-  const W = Math.max(...rows.map((r) => r.w));
-  for (const r of rows) items = items.concat(align === "center" ? place(r.row, 1, (W - r.w) / 2, 0) : r.row);
+  const W = Math.max(...rows.map((r) => r.w)), postas = rows.map((r) => (align === "center" ? place(r.row, 1, (W - r.w) / 2, 0) : r.row));
+  const step = Math.max(spec.letterCase === "upper" ? 92 : 104, ...postas.slice(1).map((r, i) => folga(postas[i], r) + 16));
+  postas.forEach((r, i) => { items = items.concat(place(r, 1, 0, i * step)); });
   items = items.map((i) => ({ ...i, parte: "nome" as const }));
   const b = boxOf(items);
   const det = p.mono ? textColor : textColor === c.text ? p.b : p.bIn;
-  if (spec.detail === "dot") items.push({ d: circle(b.x + b.w + 15, (rows.length - 1) * step - 9, 9), fill: det });
+  // O ponto termina a última linha. Medido pela mais larga, ele ficava solto no ar.
+  const fim = boxOf(postas[postas.length - 1]);
+  if (spec.detail === "dot") items.push({ d: circle(fim.x + fim.w + 15, (rows.length - 1) * step - 9, 9), fill: det });
   if (spec.detail === "underline") {
     const y = b.y + b.h + 12, w = b.w;
     items.push({ d: `M${b.x} ${y + 9}Q${b.x + w * 0.5} ${y - 7} ${b.x + w} ${y + 1}Q${b.x + w * 0.5} ${y + 5} ${b.x} ${y + 9}Z`, fill: det });

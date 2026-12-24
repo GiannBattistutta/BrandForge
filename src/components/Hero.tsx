@@ -1,7 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useDeferredValue, useMemo, useState } from "react";
-import { propose, emptyBrief } from "@/engine/propose";
+import { emptyBrief, propose, variados } from "@/engine/propose";
 import { PURPOSES } from "@/engine/purposes";
 import { local } from "@/lib/client";
 import { limpa } from "@/engine/text";
@@ -13,12 +13,7 @@ export function Hero() {
   const nav = useRouter();
   const [name, setName] = useState(""), [uso, setUso] = useState(""), [err, setErr] = useState<"" | "nome" | "uso">("");
   const shown = useDeferredValue(limpa(name) || START);
-  const list = useMemo(() => {
-    const all = propose({ ...emptyBrief(), name: shown, purpose: uso || "comida", tagline: shown === START ? "doces da casa" : "" }, 12);
-    // Quatro montagens diferentes entre si contam melhor a história do que quatro parecidas.
-    const seen = new Set<string>(), pick = all.filter((s) => { const k = `${s.layout}${s.mark.type}`; return !seen.has(k) && seen.add(k); });
-    return [...pick, ...all.filter((s) => !pick.includes(s))].slice(0, 4);
-  }, [shown, uso]);
+  const list = useMemo(() => variados(propose({ ...emptyBrief(), name: shown, purpose: uso || "comida", tagline: shown === START ? "doces da casa" : "" }, 12), 4), [shown, uso]);
   const go = () => { local.set("brief", { ...emptyBrief(), name: name.trim(), purpose: uso }); local.set("answers", null); local.set("round", 0); nav.push("/propostas"); };
   return (
     <section className="abre"><div className="larga">

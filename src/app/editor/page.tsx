@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Baixar } from "@/components/Baixar";
+import { Comparar } from "@/components/Comparar";
 import { Aplicacao, Logo, Marca } from "@/components/Logo";
 import { adjust } from "@/engine/adjust";
 import { APP_KINDS, APPS } from "@/engine/apps";
@@ -39,6 +40,8 @@ export default function Editor() {
   const [more, setMore] = useState(false), [find, setFind] = useState(""), [ask, setAsk] = useState(""), [said, setSaid] = useState(""), [name, setName] = useState(""), [back, setBack] = useState(["/criar", "Novo logo"]);
   /** O que mudou, em palavras, para quem ouve a tela. `avisar` marca a próxima mudança como digna de anúncio. */
   const avisar = useRef(""), [fala, setFala] = useState("");
+  /** O logo como era quando esta edição começou, para comparar com o de agora. */
+  const [inicio, setInicio] = useState<LogoSpec | null>(null), [comparar, setComparar] = useState(false);
   const burst = useRef(""), stamp = useRef(0), dirty = useRef(false);
   /** O logo como está na tela agora. Só dá para dizer "salvo" se foi este que o servidor recebeu. */
   const agora = useRef<{ spec: LogoSpec | null; id: string | null }>({ spec: null, id: null }), criando = useRef<Promise<string | null> | null>(null), guardarJa = useRef(false), viva = useRef(true);
@@ -51,7 +54,7 @@ export default function Editor() {
     guardarJa.current = p.has("guardar");
     if (p.has("guardei")) { setToast("O logo que você estava ajustando foi para os guardados, em Outras opções."); history.replaceState(null, "", "/editor"); }
     setBack(pid ? ["/marcas", "Meus logos"] : local.get("brief")?.name ? ["/propostas", "Outras opções"] : ["/criar", "Novo logo"]);
-    if (!pid) { const d = LogoSpecSchema.safeParse(local.get("draft")); if (d.success) start(d.data); else setLoad("vazio"); return; }
+    if (!pid) { const d = LogoSpecSchema.safeParse(local.get("draft")); if (d.success) { start(d.data); setInicio(LogoSpecSchema.safeParse(local.get("base")).data ?? d.data); } else setLoad("vazio"); return; }
     let on = true;
     (async () => {
       try {
@@ -65,6 +68,7 @@ export default function Editor() {
         await filaLivre(pid); // A gravação de quem acabou de sair desta tela termina antes de ler de novo.
         const r = await api<{ spec: LogoSpec; tier: Tier; brand: string | null }>(`/api/projetos/${pid}`);
         if (!on) return;
+        setInicio(LogoSpecSchema.safeParse(r.spec).data ?? r.spec);
         setId(pid); setTier(r.tier); setBrand(r.brand);
         // Mudança que não chegou à conta (caiu a internet, a sessão terminou): volta para a tela, e "Desfazer" traz a versão salva.
         const salvo = LogoSpecSchema.safeParse(r.spec).data ?? r.spec, minha = LogoSpecSchema.safeParse(pendente.de(pid)).data;
@@ -93,11 +97,12 @@ export default function Editor() {
   useEffect(() => {
     agora.current = { spec, id };
     if (!spec || !dirty.current) return;
-    if (!id) { local.set("draft", spec); return; }
+    // Os dois juntos: outra aba pode ter trocado o começo, e comparar mostraria o logo de outro nome.
+    if (!id) { local.set("draft", spec); if (inicio) local.set("base", inicio); return; }
     pendente.poe(id, spec); setState("salvando");
     const t = setTimeout(() => void save(spec, id), 900);
     return () => clearTimeout(t);
-  }, [spec, id, save]);
+  }, [spec, id, inicio, save]);
   // Falhou por causa da rede: tenta sozinho, e na hora em que a internet volta.
   useEffect(() => {
     if (state !== "falhou" || !id) return;
@@ -163,6 +168,8 @@ export default function Editor() {
   if (!spec) return <div className="editor" aria-busy="true"><div className="palco"><span /><div className="tela logo vazio" /></div><div className="painel" /></div>;
 
   const c = spec.colors, bad = some(spec);
+  // Telefone e cargo não aparecem no logo: não contam como mudança nem voltam atrás.
+  const mudou = !!inicio && !mesmo({ ...inicio, contact: undefined }, { ...spec, contact: undefined });
   const upMark = (mark: LogoSpec["mark"]) => set({ mark, ...(spec.layout === "wordmark" && mark.type !== "none" ? { layout: "horizontal" as const } : {}) });
   /** Iniciais soltas parecem erro: ganham uma forma. C, R e P não vão em círculo, que vira ©, ® e ℗. */
   const formaInicial = spec.shape !== "none" && !pareceRegistro(initials(spec.name), spec.shape) ? spec.shape : pareceRegistro(initials(spec.name), "circle") ? "squircle" as const : "circle" as const;
@@ -205,7 +212,8 @@ export default function Editor() {
         {tab === "rapido" && <>
           <div className="pilha"><h2 className="menor">Toque para ver outra versão</h2>
             <div className="outros">{([["cores", "Outras cores", 3], ["letra", "Outra letra", 4], ["simbolo", "Outro símbolo", 2], ["formato", "Outro formato", 5]] as const).map(([k, t, n]) => <button key={k} type="button" className="outro" onClick={() => { avisar.current = `${t}:`; setSaid(""); outro[k](); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path fillRule="evenodd" d={TABS[n][2]} /></svg>{t}</button>)}</div>
-            <p className="suave pequeno">Não gostou? Toque em Desfazer.</p></div>
+            <p className="suave pequeno">Não gostou? Toque em Desfazer.</p>
+            <button type="button" className="bt mini" style={{ justifySelf: "start" }} aria-disabled={!mudou || undefined} onClick={() => mudou && setComparar(true)}>Comparar com o do começo</button></div>
           <form className="pilha" onSubmit={(e) => { e.preventDefault(); if (ask.trim()) doAsk(ask); }}>
             <div className="campo"><label htmlFor="e-p">Ou escreva o que quer mudar</label><div className="junto"><input id="e-p" value={ask} maxLength={200} autoComplete="off" onChange={(e) => setAsk(e.target.value)} placeholder="Ex.: letra mais fina" /><button className="bt" aria-disabled={!ask.trim() || undefined}>Mudar</button></div></div>
             <p role="status" className={said ? "aviso" : "sr"}>{said}</p>
@@ -253,6 +261,7 @@ export default function Editor() {
       </div>
     </section>
     {open && <Baixar spec={spec} id={id} tier={brand ? "gratis" : tier} ensure={ensure} aviso={compra} aoTestar={() => { setOpen(false); setView("teste"); requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById("teste-t")?.focus())); }} onClose={() => { setOpen(false); setCompra(""); }} />}
+    {comparar && inicio && <Comparar antes={inicio} agora={spec} aoVoltar={() => { avisar.current = "Voltou para o do começo:"; setSaid(""); set({ ...inicio, contact: spec.contact }); setName(inicio.name); }} onClose={() => setComparar(false)} />}
     <div className={toast ? "toast" : "sr"} role="status">{toast}</div>
   </div>;
 }

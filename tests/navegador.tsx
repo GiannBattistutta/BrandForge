@@ -1,3 +1,5 @@
+import { desenhosDe, svgDe } from "@/server/desenhos";
+import { tipoDeLogo } from "@/lib/tipos";
 import fs from "node:fs";
 import path from "node:path";
 import { act, type ReactElement } from "react";
@@ -30,7 +32,7 @@ export async function ate(f: () => unknown, max = 4000) { for (const t = Date.no
 export async function abrir(el: ReactElement, endereco = "/", estado: unknown = null) {
   await fechar();
   history.replaceState(estado, "", endereco);
-  document.body.innerHTML = '<main id="conteudo"></main>';
+  document.body.innerHTML = '<main id="conteudo" tabindex="-1"></main>';
   raiz = createRoot(document.getElementById("conteudo")!);
   await act(async () => raiz!.render(el));
   await ate(() => !document.querySelector(".logo.vazio, [aria-busy=true]"));
@@ -59,7 +61,8 @@ export function foto(nome: string) {
   fs.mkdirSync(pasta, { recursive: true });
   const tela = location.pathname === "/editor" ? "editor" : "", d = document.querySelector("dialog");
   // Fora do navegador não há camada de cima: o diálogo aberto é desenhado no lugar.
-  const corpo = document.body.innerHTML.replace(/<dialog[^>]*>/, d ? '<dialog open style="position:fixed;inset:0;z-index:99;box-shadow:0 0 0 100vmax rgb(8 36 27/.6)">' : "$&");
+  const noArquivo = (_: string, t: string, n: string) => `src="data:image/svg+xml;base64,${Buffer.from(svgDe(desenhosDe(tipoDeLogo(t)!).find((x) => x.nome === n)!)).toString("base64")}"`;
+  const corpo = document.body.innerHTML.replace(/src="\/logo-para\/([^/]+)\/desenho\/([^"]+)\.svg\?v=\d+"/g, noArquivo).replace(/<dialog[^>]*>/, d ? '<dialog open style="position:fixed;inset:0;z-index:99;box-shadow:0 0 0 100vmax rgb(8 36 27/.6)">' : "$&");
   fs.writeFileSync(path.join(pasta, `${nome}.html`), `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>${nome}</title><style>${css}</style><body data-tela="${tela}">${corpo}</body></html>`);
 }
 /** Regras que valem em qualquer tela. Devolve o que está errado, em palavras. */

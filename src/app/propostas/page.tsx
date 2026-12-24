@@ -9,13 +9,14 @@ import { propose, type Brief } from "@/engine/propose";
 import { descreve } from "@/engine/descreve";
 import { STYLES } from "@/engine/purposes";
 import type { LogoSpec } from "@/engine/types";
+import { novosEm, useVotosNovos } from "@/components/VotosNovos";
 import { abrirNoEditor, api, local, mesmo as same } from "@/lib/client";
 import { sameBrand } from "@/lib/plans";
 
 export default function Propostas() {
   const nav = useRouter();
   const [brief, setBrief] = useState<Brief | null>(null), [ready, setReady] = useState(false), [round, setRound] = useState(0), [favs, setFavs] = useState<LogoSpec[]>([]), [only, setOnly] = useState(false), [why, setWhy] = useState(""), [abrindo, setAbrindo] = useState(false), [erro, setErro] = useState(""), [fala, setFala] = useState(""), [outros, setOutros] = useState<LogoSpec[]>([]), [aberta, setAberta] = useState("");
-  const titulo = useRef<HTMLHeadingElement>(null);
+  const titulo = useRef<HTMLHeadingElement>(null), novo = useVotosNovos(!!aberta, aberta, aberta);
   useEffect(() => {
     const b = local.get("brief"); setBrief(b?.name ? b : null); setRound(local.get("round") ?? 0);
     const daqui = (n: string) => !!b?.name && sameBrand(n, b.name), todos = local.get("favs") ?? [];
@@ -56,7 +57,7 @@ export default function Propostas() {
   return <div className="larga">
     <div className="cabeca"><Passos n={2} /><h1 ref={titulo} tabIndex={-1} style={{ outline: 0, boxShadow: "none" }}>Qual você mais gosta?</h1><p className="sr" role="status">{fala}</p>
       <p className="suave" style={{ maxWidth: "70ch" }}>{why || "Não precisa estar perfeito."} Depois você muda cor, letra e símbolo.</p>
-      <div className="linha"><Link href={why ? "/entrevista?mudar=1" : "/criar?mudar=1"} className="bt mini">{why ? "Mudar minhas respostas" : "Mudar nome ou estilo"}</Link>{aberta && <Link href={`/v/${aberta}`} className="bt mini">Ver votação</Link>}</div></div>
+      <div className="linha"><Link href={why ? "/entrevista?mudar=1" : "/criar?mudar=1"} className="bt mini">{why ? "Mudar minhas respostas" : "Mudar nome ou estilo"}</Link>{aberta && <Link href={`/v/${aberta}`} className="bt mini">Ver votação{novo?.id === aberta ? ` (${novosEm(novo.novos)})` : ""}</Link>}</div></div>
     <ul className="grade dois">{show.map((s, i) => { const on = favs.some((f) => same(f, s)); return (
       <li key={`${only}${i}`} className="prop">
         <button className="abrir" id={`op-${i}`} aria-label={`Escolher logo ${i + 1}: jeito ${STYLES[s.style].label.toLocaleLowerCase("pt-BR")}, ${descreve(s)}`} onClick={() => pick(s)}><span className="quadro" style={{ display: "block", background: s.colors.bg }}><Logo spec={s} decor /></span></button>

@@ -46,7 +46,7 @@ type Store = { brief: Brief; answers: Answers; draft: LogoSpec; favs: LogoSpec[]
   /** Mudanças em logos da conta que o servidor ainda não confirmou, uma por logo. */
   pendentes: Record<string, LogoSpec>;
   /** Votações abertas neste aparelho, para voltar a elas sem procurar o link. */
-  abertas: { id: string; nome: string; logos: LogoSpec[]; ate: number }[];
+  abertas: { id: string; nome: string; logos: LogoSpec[]; ate: number; /** Votos que quem criou já viu. */ vistos?: number }[];
   /** Votação: quem sou eu como eleitor, em que votei, e a chave das que eu abri. */
   eleitor: string; votos: Record<string, number>; votacoes: Record<string, string> };
 /** Com o armazenamento bloqueado ou cheio, o app segue pela memória até a página fechar. */

@@ -14,3 +14,6 @@
 | Regras do desenho | Mudaram em 23/12/2026 (quebra de linha, tamanho da frase, símbolos) | Ainda não há cliente. Depois do primeiro, mudança assim precisa de versão no `LogoSpec` |
 | Compra em aberto | Abrir outra compra, apagar o logo ou a conta encerra a anterior; se o dinheiro já está a caminho, avisa e para | Ninguém paga duas vezes nem paga por logo apagado |
 | Mudança não salva | Fica no aparelho e volta ao abrir, com a versão da conta no Desfazer | Internet de celular cai; perder trabalho é pior do que rever |
+| Páginas por tipo | Texto próprio em cada uma, exemplos com nome inventado e aviso disso | Página repetida só trocando a palavra não ajuda ninguém e o Google ignora |
+| Palavra da página | O ramo vem da página, mas o nome escrito manda mais; cai se a pessoa disser que é para outra coisa | Quem escreve "Formatura 3B" na página de festa não quer balão de aniversário |
+| Aviso de voto | Dentro do app, sem e-mail nem notificação do celular | Não pede dado novo de ninguém |

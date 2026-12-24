@@ -72,8 +72,9 @@ main { flex: 1; width: 100%; }
 .rodape nav { display: flex; gap: .25rem 1.5rem; flex-wrap: wrap; }
 
 /* logo como adesivo recortado */
-.logo { display: grid; place-items: center; width: 100%; height: 100%; }
-.logo svg { display: block; width: 100%; height: 100%; }
+.logo { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; width: 100%; height: 100%; }
+.logo svg, .logo img { display: block; width: 100%; height: 100%; }
+.logo img { object-fit: contain; }
 .logo.vazio { background: linear-gradient(90deg, transparent 20%, rgb(11 61 46 / .07) 50%, transparent 80%) 0 0/200% 100%; animation: passa 1.4s linear infinite; }
 @keyframes passa { to { background-position: -200% 0; } }
 
@@ -311,3 +312,19 @@ html:has(.guardados) { scroll-padding-bottom: 7rem; }
 /* a mensagem acompanha a rolagem da janela de baixar: o botão tocado pode estar bem abaixo */
 .dlg > [role=alert].erro, .dlg > [role=status].aviso { position: sticky; top: 0; z-index: 2; padding-block: .75rem; }
 .dlg > [role=alert].erro { background: #fff; }
+
+/* páginas por tipo de logo */
+.cena { margin: 0; }
+.cena .quadro { aspect-ratio: 4/3; border-radius: var(--r-m); overflow: hidden; }
+.cena figcaption { padding-top: .5rem; font-weight: 600; }
+.elo-chip { display: inline-flex; align-items: center; text-decoration: none; }
+@media (min-width: 641px) and (max-width: 900px) { .fatos:has(.cena) { grid-template-columns: repeat(3, 1fr); } }
+
+/* votos que chegaram e comparação com o começo */
+.novos { position: fixed; left: 50%; bottom: 1.5rem; transform: translateX(-50%); z-index: 15; width: max-content; max-width: calc(100% - 2rem); display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; background: #fff; border: 1px solid var(--linha); border-radius: var(--r-m); padding: .625rem .75rem .625rem 1rem; box-shadow: 0 6px 24px rgb(8 36 27 / .14); }
+.novos p { margin-right: .5rem; }
+/* No celular fica embaixo do topo: perto da barra ele cobria o botão do próximo passo. */
+@media (max-width: 640px) { .novos { top: calc(56px + .5rem); bottom: auto; width: calc(100% - 1.5rem); max-width: none; } .novos p { flex: 1 1 100%; } }
+.lado { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.lado h3 { margin-bottom: .5rem; }
+.lado .pe > :first-child { white-space: normal; }

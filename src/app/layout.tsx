@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { Barra, Topo } from "@/components/Chrome";
+import { VotosNovos } from "@/components/VotosNovos";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -17,11 +18,12 @@ export default function Root({ children }: { children: React.ReactNode }) {
     <html lang="pt-BR"><body>
       <a href="#conteudo" className="pular">Ir para o conteúdo</a>
       <Topo />
-      <main id="conteudo">{children}</main>
+      <main id="conteudo" tabIndex={-1}>{children}</main>
       <footer className="rodape"><div className="larga linha">
         <p>BrandForge. Logos para tudo o que você inventa.</p>
-        <nav aria-label="Rodapé"><Link href="/planos">Preços</Link><Link href="/termos">Termos</Link><Link href="/privacidade">Privacidade</Link></nav>
+        <nav aria-label="Rodapé"><Link href="/logo-para">Tipos de logo</Link><Link href="/planos">Preços</Link><Link href="/termos">Termos</Link><Link href="/privacidade">Privacidade</Link></nav>
       </div></footer>
+      <VotosNovos />
       <Barra />
     </body></html>
   );
