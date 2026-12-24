@@ -2,7 +2,8 @@ import { z } from "zod";
 import { checkPassword, endSession, requireUser } from "@/server/auth";
 import { all, one, run } from "@/server/db";
 import { body, Fail, limit, route } from "@/server/http";
-import { stripe } from "@/server/pay";
+import { fecharPro } from "@/server/pay";
+import { fecharAbertos, stripe } from "@/server/stripe";
 /** LGPD: levar os dados e apagar a conta sem pedir para ninguém. */
 export const GET = route(async (req) => {
   const u = await requireUser();
@@ -20,13 +21,15 @@ export const DELETE = route(async (req) => {
   const { senha } = await body(req, z.object({ senha: z.string().max(200) }));
   const r = await one<{ pass: string }>(`SELECT pass FROM users WHERE id = ?`, u.id);
   if (!(await checkPassword(senha, r!.pass))) throw new Fail(401, "A senha não confere.");
+  await fecharAbertos("user_id", u.id);
+  await fecharPro(u.id);
   const sub = await one<{ stripe_sub: string | null; status: string }>(`SELECT stripe_sub, status FROM subs WHERE user_id = ?`, u.id);
   // A cobrança para antes de a conta sumir; se isso falhar, nada é apagado.
   if (sub?.stripe_sub && stripe() && !["canceled", "incomplete_expired"].includes(sub.status)) await stripe()!.subscriptions.cancel(sub.stripe_sub);
   await endSession();
   // O pedido fica sem ligação com a pessoa, só para a contabilidade.
   await run(`UPDATE orders SET user_id = NULL, project_id = NULL, brand = '' WHERE user_id = ?`, u.id);
-  for (const t of ["sessions", "resets", "subs", "projects"]) await run(`DELETE FROM ${t} WHERE user_id = ?`, u.id);
+  for (const t of ["sessions", "resets", "subs", "pro_abertos", "projects"]) await run(`DELETE FROM ${t} WHERE user_id = ?`, u.id);
   await run(`DELETE FROM users WHERE id = ?`, u.id);
   return Response.json({ ok: true });
 });

@@ -80,6 +80,15 @@ export function ensureContrast(fg: string, bg: string, target = 3) {
   }
   return dir < 0 ? "#000000" : "#ffffff";
 }
+/** Como a cor chega a quem não distingue vermelho ou verde (Machado, 2009). */
+export function daltonico(hex: string, tipo: "vermelho" | "verde") {
+  const { r, g, b } = hexToRgb(hex), [R, G, B] = [toLin(r), toLin(g), toLin(b)];
+  const m = tipo === "vermelho"
+    ? [0.152286, 1.052583, -0.204868, 0.114503, 0.786281, 0.099216, -0.003882, -0.048116, 1.051998]
+    : [0.367322, 0.860646, -0.227968, 0.280085, 0.672501, 0.047413, -0.01182, 0.04294, 0.968881];
+  const v = (i: number) => toSrgb(clamp(m[i] * R + m[i + 1] * G + m[i + 2] * B));
+  return rgbToHex({ r: v(0), g: v(3), b: v(6) });
+}
 export const isDark = (hex: string) => luminance(hex) < 0.18;
 export const onColor = (bg: string, dark = "#16181d") => (contrast("#ffffff", bg) >= Math.min(3, contrast(dark, bg)) ? "#ffffff" : dark);
 /** Aproximação para conversa com gráfica; o perfil de cor real é definido por quem imprime. */

@@ -32,7 +32,7 @@ export function Hero() {
           <div className="campo"><label htmlFor="uso">Para o que é</label>
             <select id="uso" value={uso} aria-invalid={err === "uso" || undefined} aria-describedby={err === "uso" ? "uso-e" : undefined} onChange={(e) => { setUso(e.target.value); setErr(""); }}><option value="" disabled>Escolha na lista</option>{PURPOSES.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</select>{err === "uso" && <p className="erro" id="uso-e">Escolha para o que é. Os desenhos dependem disso.</p>}</div>
           <div className="pilha" style={{ gap: ".625rem" }}><button className="bt forte toda">Ver meus logos</button>
-            <button type="button" className="bt toda" onClick={() => { local.set("answers", name.trim() || uso ? { ...(name.trim() ? { name: name.trim() } : {}), ...(uso ? { purpose: uso } : {}) } : null); nav.push("/entrevista"); }}>Não sei o que quero: me ajude</button></div>
+            <button type="button" className="bt toda" onClick={() => { const sei = { ...(limpa(name) ? { name: name.trim() } : {}), ...(uso ? { purpose: uso } : {}) }; if (Object.keys(sei).length) local.set("answers", sei); nav.push("/entrevista"); }}>Não sei o que quero: me ajude</button></div>
         </form>
       </div>
       <div className="folha" aria-live="off">{list.map((s, i) => <div key={i} className="adesivo" style={{ background: s.colors.bg }}><Logo spec={s} decor /></div>)}</div>

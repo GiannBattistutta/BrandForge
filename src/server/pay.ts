@@ -1,23 +1,22 @@
 import "server-only";
-import Stripe from "stripe";
+import type Stripe from "stripe";
 import { PACKAGES, PRO, priceFor, type PackageId } from "@/lib/plans";
 import { newId, type User } from "./auth";
 import { one, run, track } from "./db";
 import { Fail } from "./http";
 import { getProject, proActive } from "./projects";
+import { fecharAbertos, simulated, stripe } from "./stripe";
+export { simulated, stripe };
 
-let client: Stripe | null = null;
-export const stripe = () => (process.env.STRIPE_SECRET_KEY ? (client ??= new Stripe(process.env.STRIPE_SECRET_KEY)) : null);
-/** Pagamento de mentira só existe quando pedido por escrito e sem chave da Stripe. */
-export const simulated = () => !process.env.STRIPE_SECRET_KEY && process.env.PAYMENTS_MODE === "simulado" && process.env.VERCEL_ENV !== "production";
 const ready = () => { if (!stripe() && !simulated()) throw new Fail(503, "As compras ainda não estão abertas. Seu logo fica salvo na conta."); };
 
 export async function buyPackage(u: User, projectId: string, pkg: PackageId, base: string): Promise<string> {
   ready();
   const p = await getProject(u, projectId, true);
-  if (p.brand) throw new Fail(409, `Esta compra vale para "${p.brand}". Para outra marca, crie um projeto novo.`);
+  if (p.brand) throw new Fail(409, `Esta compra vale para "${p.brand}". Para outro nome, crie um logo novo.`);
   const cents = priceFor(pkg, p.tier);
   if (!cents || (await proActive(u.id))) throw new Fail(409, "Você já tem acesso a estes arquivos.");
+  await fecharAbertos("project_id", projectId);
   const id = newId();
   await run(`INSERT INTO orders (id, user_id, project_id, package, brand, cents, status, created_at) VALUES (?, ?, ?, ?, ?, ?, 'aberto', ?)`, id, u.id, projectId, pkg, p.spec.name, cents, Date.now());
   void track("checkout");
@@ -28,11 +27,31 @@ export async function buyPackage(u: User, projectId: string, pkg: PackageId, bas
     line_items: [{ quantity: 1, price_data: { currency: "brl", unit_amount: cents, product_data: { name: `BrandForge ${PACKAGES[pkg].label}: ${p.spec.name}` } } }],
     success_url: `${base}/editor?p=${projectId}&compra=${id}`, cancel_url: `${base}/editor?p=${projectId}&baixar=1`,
   });
-  await run(`UPDATE orders SET session = ? WHERE id = ?`, s.id, id);
+  if (!(await run(`UPDATE orders SET session = ? WHERE id = ?`, s.id, id))) {
+    // Outra compra do mesmo logo começou no meio desta e tomou o lugar dela.
+    await stripe()!.checkout.sessions.expire(s.id).catch(() => {});
+    throw new Fail(409, "Outra compra deste logo acabou de ser aberta. Tente de novo.");
+  }
   return s.url!;
+}
+/** Encerra a página de pagamento do Pro que ficou aberta. Se ela já foi paga e o aviso não chegou, ativa agora. */
+export async function fecharPro(userId: string) {
+  const a = await one<{ session: string }>(`SELECT session FROM pro_abertos WHERE user_id = ?`, userId);
+  if (!a) return;
+  if (stripe()) {
+    const s = stripe()!.checkout.sessions;
+    try { await s.expire(a.session); }
+    catch (e) {
+      const x = await s.retrieve(a.session).catch(() => { throw e; });
+      if (x.status === "open") throw e;
+      if (x.status === "complete") await applySession(x);
+    }
+  }
+  await run(`DELETE FROM pro_abertos WHERE user_id = ? AND session = ?`, userId, a.session);
 }
 export async function buyPro(u: User, plan: keyof typeof PRO, base: string): Promise<string> {
   ready();
+  if (!(await proActive(u.id))) await fecharPro(u.id);
   if (await proActive(u.id)) throw new Fail(409, "Seu Pro já está ativo.");
   if (simulated()) return `/pagamento-teste?plano=${plan}`;
   const p = PRO[plan];
@@ -43,6 +62,7 @@ export async function buyPro(u: User, plan: keyof typeof PRO, base: string): Pro
     line_items: [{ quantity: 1, price_data: { currency: "brl", unit_amount: p.cents, recurring: { interval: p.interval }, product_data: { name: `BrandForge ${p.label}` } } }],
     success_url: `${base}/conta?pro=1`, cancel_url: `${base}/planos`,
   });
+  await run(`INSERT INTO pro_abertos (user_id, session) VALUES (?, ?) ON CONFLICT (user_id) DO UPDATE SET session = excluded.session`, u.id, s.id);
   return s.url!;
 }
 export async function markPaid(orderId: string, payment: string | null) {
@@ -55,7 +75,15 @@ export async function setPro(userId: string, plan: string, status: string, end: 
 }
 async function syncSub(sub: Stripe.Subscription) {
   const user = sub.metadata.user;
-  if (!user || !(await one(`SELECT 1 FROM users WHERE id = ?`, user))) return;
+  if (!user) return;
+  const viva = !["canceled", "incomplete_expired"].includes(sub.status);
+  if (!(await one(`SELECT 1 FROM users WHERE id = ?`, user))) { if (viva) console.error(`Assinatura sem conta, confira na Stripe: ${sub.id}`); return; }
+  const atual = await one<{ stripe_sub: string | null }>(`SELECT stripe_sub FROM subs WHERE user_id = ?`, user);
+  if (atual?.stripe_sub && atual.stripe_sub !== sub.id && (await proActive(user))) {
+    // Já há uma assinatura valendo: a repetida para de cobrar, e o aviso de uma antiga não derruba a atual.
+    if (viva) { await stripe()!.subscriptions.cancel(sub.id); console.error(`Assinatura repetida cancelada, veja se cabe devolver o valor: ${sub.id}`); }
+    return;
+  }
   const end = Math.max(...sub.items.data.map((i) => i.current_period_end)) * 1000;
   await setPro(user, sub.metadata.plan ?? "mensal", sub.status, end, sub.id, sub.cancel_at_period_end || sub.cancel_at != null);
 }
@@ -64,6 +92,7 @@ export async function applySession(s: Stripe.Checkout.Session) {
   if (s.mode === "subscription") {
     if (customer && s.metadata?.user) await run(`UPDATE users SET stripe_customer = ? WHERE id = ?`, customer, s.metadata.user);
     if (s.subscription) await syncSub(await stripe()!.subscriptions.retrieve(typeof s.subscription === "string" ? s.subscription : s.subscription.id));
+    await run(`DELETE FROM pro_abertos WHERE session = ?`, s.id);
     return;
   }
   const order = s.metadata?.order;
@@ -76,6 +105,8 @@ export async function applyEvent(e: Stripe.Event) {
   switch (e.type) {
     case "checkout.session.completed":
     case "checkout.session.async_payment_succeeded": return applySession(e.data.object);
+    // O banco recusou ou o prazo passou: o pedido some, e a pessoa pode comprar de novo.
+    case "checkout.session.async_payment_failed": { const s = e.data.object; if (s.metadata?.order) await run(`DELETE FROM orders WHERE id = ? AND session = ? AND status = 'aberto'`, s.metadata.order, s.id); return; }
     // O estado é relido na Stripe porque os avisos podem chegar fora de ordem.
     case "customer.subscription.created":
     case "customer.subscription.updated":

@@ -1,7 +1,11 @@
 import svgpath from "svgpath";
 
 /** Uma forma preenchida. Tudo no motor vira lista de formas: SVG, PNG e PDF saem da mesma cena. */
-export type Item = { d: string; fill: string; opacity?: number };
+export type Item = { d: string; fill: string; opacity?: number;
+  /** Só em texto: altura de leitura (maiúscula, ou a minúscula equivalente) nas medidas da cena, e de que parte é. */
+  cap?: number; parte?: "nome" | "frase";
+  /** Caixa já medida. Acompanha a forma quando ela muda de lugar ou tamanho, para não medir as curvas de novo. */
+  caixa?: Box };
 export type Scene = { w: number; h: number; items: Item[]; bg?: string | null };
 export type Box = { x: number; y: number; w: number; h: number };
 
@@ -56,7 +60,7 @@ export function bbox(d: string): Box {
   return b;
 }
 export function boxOf(items: Item[]): Box {
-  const bs = items.map((i) => bbox(i.d)).filter((b) => b.w || b.h);
+  const bs = items.map((i) => (i.caixa ??= bbox(i.d))).filter((b) => b.w || b.h);
   if (!bs.length) return { x: 0, y: 0, w: 0, h: 0 };
   const x = Math.min(...bs.map((b) => b.x)), y = Math.min(...bs.map((b) => b.y));
   return { x, y, w: Math.max(...bs.map((b) => b.x + b.w)) - x, h: Math.max(...bs.map((b) => b.y + b.h)) - y };
@@ -64,9 +68,9 @@ export function boxOf(items: Item[]): Box {
 export const transformD = (d: string, s: number, dx: number, dy: number) =>
   svgpath(d).abs().unarc().scale(s).translate(dx, dy).round(2).toString();
 export const place = (items: Item[], s: number, dx: number, dy: number): Item[] =>
-  items.map((i) => ({ ...i, d: transformD(i.d, s, dx, dy) }));
+  items.map((i) => ({ ...i, d: transformD(i.d, s, dx, dy), ...(i.cap ? { cap: i.cap * s } : {}), ...(i.caixa ? { caixa: { x: i.caixa.x * s + dx, y: i.caixa.y * s + dy, w: i.caixa.w * s, h: i.caixa.h * s } } : {}) }));
 export const rotateItems = (items: Item[], deg: number, cx: number, cy: number): Item[] =>
-  items.map((i) => ({ ...i, d: svgpath(i.d).abs().unarc().rotate(deg, cx, cy).round(2).toString() }));
+  items.map((i) => ({ ...i, caixa: undefined, d: svgpath(i.d).abs().unarc().rotate(deg, cx, cy).round(2).toString() }));
 /** Escala e centraliza itens dentro de uma caixa. */
 export function fitInto(items: Item[], box: Box): Item[] {
   const b = boxOf(items);
@@ -77,8 +81,10 @@ export function fitInto(items: Item[], box: Box): Item[] {
 
 // Formas básicas. Buracos usam sentido contrário (regra nonzero, igual em SVG e PDF).
 const r2 = (n: number) => Math.round(n * 100) / 100;
-export const rect = (x: number, y: number, w: number, h: number, r = 0) => {
+/** `reverse` desenha no sentido contrário, para vazar o que está por baixo no mesmo caminho. */
+export const rect = (x: number, y: number, w: number, h: number, r = 0, reverse = false) => {
   r = Math.min(r, w / 2, h / 2);
+  if (reverse) return `M${r2(x + r)} ${r2(y)}A${r} ${r} 0 0 0 ${r2(x)} ${r2(y + r)}V${r2(y + h - r)}A${r} ${r} 0 0 0 ${r2(x + r)} ${r2(y + h)}H${r2(x + w - r)}A${r} ${r} 0 0 0 ${r2(x + w)} ${r2(y + h - r)}V${r2(y + r)}A${r} ${r} 0 0 0 ${r2(x + w - r)} ${r2(y)}Z`;
   if (!r) return `M${r2(x)} ${r2(y)}H${r2(x + w)}V${r2(y + h)}H${r2(x)}Z`;
   return `M${r2(x + r)} ${r2(y)}H${r2(x + w - r)}A${r} ${r} 0 0 1 ${r2(x + w)} ${r2(y + r)}V${r2(y + h - r)}A${r} ${r} 0 0 1 ${r2(x + w - r)} ${r2(y + h)}H${r2(x + r)}A${r} ${r} 0 0 1 ${r2(x)} ${r2(y + h - r)}V${r2(y + r)}A${r} ${r} 0 0 1 ${r2(x + r)} ${r2(y)}Z`;
 };

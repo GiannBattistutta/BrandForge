@@ -6,7 +6,7 @@ export type Tier = "gratis" | PackageId | "pro";
 /** Preços em centavos. Compra avulsa por marca; os pacotes são cumulativos. */
 export const PACKAGES: Record<PackageId, { label: string; cents: number; lead: string; items: string[] }> = {
   logo: { label: "Logo", cents: 1990, lead: "Só o logo, para começar a usar hoje", items: ["Imagem grande, sem fundo (PNG)", "Arquivos para a gráfica (SVG e PDF)", "Mude cor e letra depois, sem pagar de novo"] },
-  identidade: { label: "Identidade", cents: 3490, lead: "O logo certo para cada lugar", items: ["Tudo do pacote Logo", "Versões para fundo claro, escuro, preto e branco", "Foto de perfil, ícone de site e símbolo separado", "Guia com as suas cores e letras (PDF)"] },
+  identidade: { label: "Identidade", cents: 3490, lead: "O logo certo para cada lugar", items: ["Tudo do pacote Logo", "Versões para fundo claro, escuro, preto, branco e sem a frase", "Foto de perfil, ícone de site e símbolo separado", "Guia com as suas cores e letras (PDF)"] },
   kit: { label: "Kit completo", cents: 4990, lead: "Tudo pronto para postar e imprimir", items: ["Tudo do pacote Identidade", "Post, story e capa do YouTube", "Cartão de visita e assinatura de e-mail", "Adesivo, etiqueta e ícone de app"] },
 };
 export const PACKAGE_IDS = Object.keys(PACKAGES) as PackageId[];

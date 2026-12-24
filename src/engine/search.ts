@@ -1,30 +1,44 @@
 import tags from "./icon-tags.json";
 
 export const plain = (s: string) => s.toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-const STOP = new Set(["para", "com", "uma", "que", "minha", "meu", "meus", "dos", "das", "casa", "quero", "logo", "nome", "sobre", "faz", "fazer", "feito", "feita", "vendo", "gosto", "desde", "todo", "toda", "mais", "muito", "estudio", "projeto", "bem", "estar"]);
+const IRREGULAR: Record<string, string> = { paes: "pao", caes: "cao" };
+/** Singular sem acento: "corações" e "coração" viram a mesma palavra. */
+export const raiz = (w: string) => IRREGULAR[w] ?? (w.length < 4 ? w : w.replace(/(?:oes|aos)$/, "ao").replace(/([rz])es$/, "$1").replace(/ais$/, "al").replace(/eis$/, "el").replace(/ns$/, "m").replace(/([aeiou])s$/, "$1"));
+export const palavras = (s: string) => plain(s.replace(/\bfaç\S*/gi, " ")).split(/[^a-z0-9]+/).filter(Boolean).map(raiz);
+
+const conjunto = (s: string) => new Set(s.split(" ").map((w) => raiz(plain(w))));
+/** Palavras comuns em nome e frase de negócio, que não dizem o ramo. */
+const STOP = conjunto("para com uma que minha meu dos das casa quero logo nome sobre faz fazer feito feita vendo gosto desde todo toda mais muito estudio studio projeto bem estar social parte atendimento leve caixa quatro juntos sua seu nosso nossa novo nova dia vida ano grande espaço mundo digital gráfica sempre melhor você aqui edição loja clínica");
+/** Pesam menos: "proteção das águas" fala de água, não de escudo. */
+const FRACAS = conjunto("proteção cuidado saúde natural equipe energia alegria força arte infantil rápido");
+const CURTAS = new Set(["dj", "mc", "ia", "tv"]);
 /** Um time de futebol não quer ver bola de basquete: só a bola mais citada fica. */
 export const BALLS = new Set(["soccer-ball", "basketball", "volleyball", "tennis-ball"]);
-const index = Object.entries(tags as Record<string, string>).map(([id, t]) => [id, plain(t).split(/\s+/)] as const);
+const index = Object.entries(tags as Record<string, string>).map(([id, t]) => [id, plain(t).split(/\s+/), palavras(t)] as const);
 
 /** Palavras que mudam de sentido conforme o uso: "Oficina do Saber" é escola, não mecânica. */
-const SO_EM: Record<string, string[]> = { oficina: ["loja"], oficinas: ["loja"] };
+const SO_EM: Record<string, string[]> = {
+  oficina: ["loja"], shop: ["pet"], terra: ["ong", "escola"], design: ["profissional"], designer: ["profissional"], produto: ["app"],
+  fazenda: ["loja", "comida", "pet", "pessoal", "evento"], sitio: ["loja", "comida", "pet", "pessoal", "evento"], banho: ["loja"], obra: ["loja", "profissional"], tenis: ["time"], limpeza: ["loja"], feira: ["loja", "comida"], familia: ["pessoal", "ong", "igreja"], amor: ["casal", "pessoal"], paixao: ["casal"], comunidade: ["ong", "igreja"], canal: ["canal"], festa: ["evento", "comida"],
+};
 /** Tira do texto as palavras que enganariam a busca de símbolos nesta finalidade. */
-export const noSentido = (text: string, purpose?: string) => text.split(/(\s+)/).filter((w) => { const only = SO_EM[plain(w).replace(/[^a-z]/g, "")]; return !only || !purpose || only.includes(purpose); }).join("");
+export const noSentido = (text: string, purpose?: string) => text.split(/(\s+)/).filter((w) => { const only = SO_EM[raiz(plain(w).replace(/[^a-z]/g, ""))]; return !only || !purpose || only.includes(purpose); }).join("");
 
-/** Símbolos cujas palavras combinam com o texto. Aceita plural e variação simples (doces → doce). */
+/** Símbolos cujas palavras combinam com o texto. `loose` é a busca digitada: aceita palavra pela metade. */
 export function matchIcons(text: string, max = 12, loose = false): string[] {
-  const words = plain(text).split(/[^a-z0-9]+/).filter((w) => w.length >= 3 && (loose || !STOP.has(w)));
+  const words = loose ? plain(text).split(/[^a-z0-9]+/).filter((w) => w.length >= 2) : palavras(text).filter((w) => (w.length >= 3 && !STOP.has(w)) || CURTAS.has(w));
   if (!words.length) return [];
   const same = (w: string, t: string) => {
     if (w === t) return 3;
     const [a, b] = w.length < t.length ? [w, t] : [t, w];
-    if (a.length >= 4 && b.startsWith(a) && b.length - a.length <= (loose ? 9 : 3)) return 2;
-    // "advogada" e "advogado" são a mesma ideia; "comunidade" e "comunicação" só começam igual.
+    if (loose) return a.length >= 3 && b.startsWith(a) && b.length - a.length <= 9 ? 2 : 0;
+    // "médica" e "médico" são a mesma ideia; "cana" e "canal" só começam igual.
+    if (a.length >= 5 && a.length === b.length && a.slice(0, -1) === b.slice(0, -1) && /[aoe]$/.test(a) && /[aoe]$/.test(b)) return 2;
     let n = 0; while (n < a.length && a[n] === b[n]) n++;
     return n >= 6 && n / b.length >= 0.7 ? 1.5 : 0;
   };
   return index
-    .map(([id, ts]) => [id, words.reduce((n, w) => n + Math.max(0, ...ts.map((t, i) => same(w, t) * (1 - i * 0.04))), 0)] as const)
+    .map(([id, cru, sing]) => { const ts = loose ? cru : sing; return [id, words.reduce((n, w) => n + Math.max(0, ...ts.map((t, i) => same(w, t) * (1 - i * 0.04))) * (!loose && FRACAS.has(w) ? 0.4 : 1), 0)] as const; })
     .filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1])
     .filter(([id], _, all) => loose || !BALLS.has(id) || id === all.find(([b]) => BALLS.has(b))![0])
     .slice(0, max).map((x) => x[0]);

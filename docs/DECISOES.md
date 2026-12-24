@@ -8,3 +8,9 @@
 | Celular | Site instalável (PWA) | Um código só. Loja de apps fica para depois |
 | Compra ligada ao nome | Corrigir grafia pode, trocar de marca não | Evita um pacote servir para várias marcas |
 | Amostra grátis | 600 px sem marca-d'água | **Provisório**, em aberto: `samplePolicy()` em `src/lib/plans.ts` |
+| Diferencial | Teste do logo e votação entre amigos, os dois grátis | Resolvem as dúvidas de quem nunca fez um logo: "funciona?" e "qual escolho?" |
+| Teste do logo | Só mede o que dá para medir: contraste, tamanho, distância, daltonismo | Nota de "beleza" seria opinião disfarçada de número |
+| Votação | Sem conta, até 4 logos, apaga em 30 dias, quem vota só vê o placar depois | Voto sem influência e pouco dado guardado |
+| Regras do desenho | Mudaram em 23/12/2026 (quebra de linha, tamanho da frase, símbolos) | Ainda não há cliente. Depois do primeiro, mudança assim precisa de versão no `LogoSpec` |
+| Compra em aberto | Abrir outra compra, apagar o logo ou a conta encerra a anterior; se o dinheiro já está a caminho, avisa e para | Ninguém paga duas vezes nem paga por logo apagado |
+| Mudança não salva | Fica no aparelho e volta ao abrir, com a versão da conta no Desfazer | Internet de celular cai; perder trabalho é pior do que rever |

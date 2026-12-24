@@ -4,6 +4,7 @@ import { covers, FREE_PROJECTS, sameBrand, type PackageId, type Tier } from "@/l
 import { newId, type User } from "./auth";
 import { all, one, run } from "./db";
 import { Fail } from "./http";
+import { fecharAbertos } from "./stripe";
 
 export type Project = { id: string; spec: LogoSpec; tier: Tier; brand: string | null; updatedAt: number };
 type Row = { id: string; spec: string; updated_at: number };
@@ -18,7 +19,7 @@ type Paid = { project_id: string; package: PackageId; brand: string };
 function tierOf(spec: LogoSpec, orders: Paid[], pro: boolean): { tier: Tier; brand: string | null } {
   let tier: Tier = "gratis", brand: string | null = null;
   for (const o of orders) if (sameBrand(o.brand, spec.name)) { if (!covers(tier, o.package)) tier = o.package; } else brand = o.brand;
-  if (tier !== "gratis") brand = null;
+  if (tier !== "gratis" || pro) brand = null; // O Pro vale para qualquer nome.
   return { tier: pro ? "pro" : tier, brand };
 }
 export async function listProjects(u: User): Promise<Project[]> {
@@ -52,5 +53,7 @@ export async function saveProject(u: User, id: string, spec: LogoSpec) {
 export async function deleteProject(u: User, id: string) {
   const paid = await one(`SELECT 1 FROM orders WHERE project_id = ? AND user_id = ? AND status = 'pago'`, id, u.id);
   if (paid) throw new Fail(409, "Este logo foi comprado e fica guardado para você baixar de novo quando quiser.");
+  if (!(await one(`SELECT 1 FROM projects WHERE id = ? AND user_id = ?`, id, u.id))) return;
+  await fecharAbertos("project_id", id);
   await run(`DELETE FROM projects WHERE id = ? AND user_id = ?`, id, u.id);
 }

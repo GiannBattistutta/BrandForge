@@ -1,10 +1,10 @@
 import { contrast, ensureContrast, hexToOklch, oklch } from "./color";
-import { rng } from "./marks";
+import { initials, pareceRegistro, rng } from "./marks";
 import { BALLS, matchIcons, noSentido } from "./search";
 import { nicheOf } from "./niches";
 import { SCRIPT_FONTS } from "./logo";
 import { HUES, purpose } from "./purposes";
-import { FONTS, GEOS, STYLE_IDS, type LogoSpec, type StyleId } from "./types";
+import { FONTS, STYLE_IDS, type LogoSpec, type StyleId } from "./types";
 
 export type Brief = {
   name: string; tagline: string; purpose: string;
@@ -16,7 +16,9 @@ export type Brief = {
 export const emptyBrief = (): Brief => ({ name: "", tagline: "", purpose: "loja", styles: [], colors: [], icons: [], avoid: [] });
 
 /** Símbolos que só se reconhecem com as linhas internas. */
-const NEEDS_LINES = new Set(["brain", "dog"]);
+const NEEDS_LINES = new Set(["brain", "dog", "shield", "chat-circle", "tire", "steering-wheel", "atom"]);
+/** Desenhos abertos: pintados por dentro ou cheios, viram uma mancha. */
+const ONLY_LINE = new Set(["code", "infinity", "waves", "chart-line-up", "snowflake", "fingerprint", "wind"]);
 export const hash = (s: string) => [...s].reduce((h, c) => (Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0), 2166136261) % 9973;
 
 const RECIPE: Record<StyleId, { shapes: LogoSpec["shape"][]; layouts: LogoSpec["layout"][]; cases: LogoSpec["letterCase"][]; looks: ("fill" | "line" | "duo")[]; tracking: number[]; details: LogoSpec["detail"][]; l: number; c: number }> = {
@@ -29,20 +31,39 @@ const RECIPE: Record<StyleId, { shapes: LogoSpec["shape"][]; layouts: LogoSpec["
   tech: { shapes: ["none", "hexagon", "squircle"], layouts: ["horizontal", "horizontal", "stacked", "wordmark"], cases: ["original", "upper", "lower"], looks: ["line", "duo", "fill"], tracking: [0, 0.04], details: ["none", "dot"], l: 0.55, c: 1.1 },
 };
 
-const pickIcon = (id: string, look: "fill" | "line" | "duo"): LogoSpec["mark"] => ({ type: "icon", id, look: look === "fill" && NEEDS_LINES.has(id) ? "duo" : look });
+/** Cores que o próprio desenho pede, da mais para a menos natural. */
+const agua = ["turquesa", "azul"], verde = ["verde"], fogo = ["vermelho", "laranja"], amor = ["vermelho", "rosa"], solar = ["laranja", "amarelo"];
+const NATURAL: Record<string, string[]> = {
+  drop: agua, waves: agua, fish: agua, sailboat: agua, "swimming-pool": agua, snowflake: agua, ondas: agua, leaf: verde, plant: verde, tree: verde, "potted-plant": verde, "tree-evergreen": verde, avocado: verde, folhas: verde,
+  fire: fogo, campfire: fogo, heart: amor, sun: solar, "sun-horizon": solar, orange: ["laranja"], "orange-slice": ["laranja"], carrot: ["laranja", "verde"], cherries: ["vermelho", "rosa"],
+};
+const pickIcon = (id: string, look: "fill" | "line" | "duo"): LogoSpec["mark"] => ({ type: "icon", id, look: ONLY_LINE.has(id) ? "line" : look === "fill" && NEEDS_LINES.has(id) ? "duo" : look });
 
-export function palette(color: string, style: StyleId, R: () => number, dark = false): LogoSpec["colors"] {
+/** "Mãos Dadas" pede mãos, não oração: estes só aparecem para igreja. */
+const DE_FE = new Set(["hands-praying", "church", "cross"]);
+
+/** O que o texto revela do ramo. Frase pronta da nossa lista ("feito à mão") não conta: não diz o que a pessoa faz. */
+export const pista = (x: { name: string; tagline: string; purpose: string; about?: string }) => `${purpose(x.purpose).tags.includes(x.tagline) ? "" : x.tagline} ${x.name} ${x.about ?? ""}`;
+
+/** Claridade da cor principal contra o fundo, a partir da qual ela aparece bem. */
+export const MIN_COR = 1.8;
+
+/** `calma`: a segunda cor pinta uma área grande, então fica vizinha da primeira. */
+export function palette(color: string, style: StyleId, R: () => number, dark = false, calma = false): LogoSpec["colors"] {
   const named = HUES.find((x) => x.id === color);
   const base = named ? { h: named.h, c: named.c } : hexToOklch(color);
   const r = RECIPE[style];
-  const chroma = Math.min(0.22, base.c * r.c);
-  const light = named?.id === "amarelo" ? 0.8 : named?.id === "preto" ? 0.25 : r.l + (R() - 0.5) * 0.08;
-  const shift = [25, -30, 150, 180, 45][Math.floor(R() * 5)];
+  const chroma = Math.max(named?.id === "laranja" && !dark ? 0.13 : 0, Math.min(0.22, base.c * r.c));
+  const light = named?.id === "amarelo" ? 0.8 : named?.id === "preto" ? 0.25 : Math.max(dark ? 0 : named?.min ?? 0, r.l + (R() - 0.5) * 0.08);
+  const shift = (calma ? [25, -30, 45, -40] : [25, -30, 150, 180, 45])[Math.floor(R() * (calma ? 4 : 5))];
   const neutral = base.c < 0.03;
   const bg = dark ? oklch(0.21, Math.min(chroma, base.h > 30 && base.h < 125 ? 0.018 : 0.045), base.h) : "#ffffff";
   // Cor exata digitada pela pessoa é respeitada; só as sugeridas são ajustadas.
-  const primary = named ? ensureContrast(oklch(dark ? Math.max(0.68, light) : light, chroma, base.h), bg, named.id === "amarelo" ? 1.6 : 3) : color;
-  const accent = neutral ? oklch(0.68, 0.17, 45) : oklch(dark ? 0.78 : light > 0.55 ? 0.44 : 0.72, Math.max(0.1, chroma * 0.9), (base.h + shift + 360) % 360);
+  const primary = named ? ensureContrast(oklch(dark ? Math.max(0.68, light) : light, chroma, base.h), bg, named.id === "amarelo" ? MIN_COR : 3) : color;
+  let ah = (base.h + shift + 360) % 360, al = dark ? 0.78 : light > 0.55 ? 0.44 : 0.72;
+  // Amarelo e laranja escuros viram oliva e marrom: ficam claros ou dão lugar à cor oposta.
+  if (al < 0.6 && ah > 40 && ah < 125) { if (light < 0.7) al = 0.8; else ah = (base.h + 180) % 360; }
+  const accent = neutral ? oklch(0.68, 0.17, 45) : oklch(al, Math.max(0.1, chroma * 0.9), ah);
   const text = dark ? "#ffffff" : R() > 0.45 && contrast(primary, bg) >= 4.5 ? primary : oklch(0.25, Math.min(0.07, chroma * 0.5), base.h);
   return { primary, accent, text, bg };
 }
@@ -52,56 +73,90 @@ export function propose(brief: Brief, count = 12, round = 0): LogoSpec[] {
   const p = purpose(brief.purpose);
   const R = rng(hash(brief.name + brief.purpose) + 101 + round * 977);
   const shuffle = <T,>(xs: readonly T[]) => [...xs].map((x) => [R(), x] as const).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
-  const niche = nicheOf(`${brief.tagline} ${brief.name} ${brief.about ?? ""}`);
+  const dito = pista(brief);
+  const niche = nicheOf(dito, p.id);
   const usual = niche?.purpose === p.id && niche.styles ? niche.styles : p.styles;
   const styles = brief.styles.length ? brief.styles : usual;
   const others = usual.filter((s) => !styles.includes(s));
-  // Primeiro o que a pessoa pediu, depois o que combina com as palavras dela, depois o repertório da finalidade.
-  const near = matchIcons(noSentido(`${brief.tagline} ${brief.name} ${brief.about ?? ""}`, p.id), 6);
-  const wanted = [...new Set([...brief.icons, ...near])];
-  const icons = niche ? [...new Set([...wanted, ...niche.icons])] : wanted.length >= 3 ? wanted : [...wanted, ...shuffle(p.icons.filter((i) => !wanted.includes(i) && !(wanted.some((w) => BALLS.has(w)) && BALLS.has(i))))];
-  const colors = brief.colors.length ? brief.colors : shuffle((niche?.hues ?? p.hues).map((h) => HUES.reduce((a, b) => (Math.abs(b.h - h) < Math.abs(a.h - h) && b.c > 0.1 ? b : a)).id));
-  const geos = shuffle(GEOS);
+  // Nome de duas pessoas em "pessoal" é um casal, mesmo que ninguém diga.
+  const casal = p.id === "pessoal" && !niche && /^\S+ (?:e|&) \S+$/i.test(brief.name.trim());
+  const geral = casal ? purpose("casal") : p;
+  // Primeiro o que a pessoa pediu, depois o ramo dela, depois o que combina com as palavras.
+  const near = matchIcons(noSentido(dito, p.id), 8).filter((i) => p.id === "igreja" || !DE_FE.has(i)).slice(0, 6);
+  const ramo = niche?.icons ?? [];
+  const certos = [...new Set([...brief.icons, ...near.filter((i) => ramo.includes(i)), ...ramo.slice(0, 2), ...near.filter((i) => geral.icons.includes(i)), ...near.slice(0, niche ? 2 : 6), ...ramo])];
+  const resto = shuffle(geral.icons.filter((i) => !certos.includes(i) && !(certos.some((w) => BALLS.has(w)) && BALLS.has(i))));
+  /** Com poucos símbolos certos, eles voltam com outra cara e só um em cada três vem do repertório geral. */
+  const icone = (n: number) => {
+    if (!resto.length || certos.length >= 4) return certos[(n + round * 2) % certos.length];
+    if (certos.every((i) => geral.icons.includes(i))) { const xs = [...certos, ...resto]; return xs[(n + round * 5) % xs.length]; }
+    return n % 3 === 2 ? resto[(Math.floor(n / 3) + round * 2) % resto.length] : certos[(n - Math.floor(n / 3)) % certos.length];
+  };
+  const colors = brief.colors.length ? brief.colors : shuffle((niche?.hues ?? geral.hues).map((h) => HUES.reduce((a, b) => (Math.abs(b.h - h) < Math.abs(a.h - h) && b.c > 0.1 ? b : a)).id));
+  const geos = shuffle(geral.geos);
+  const conhece = certos.length > 0, letras = initials(brief.name);
   const fontPool = Object.fromEntries(STYLE_IDS.map((s) => [s, shuffle(FONTS.filter((f) => f.mood.includes(s)).map((f) => f.id))])) as Record<StyleId, string[]>;
-  const used = new Set<string>(), out: LogoSpec[] = [], usedFonts = new Map<string, number>();
+  const used = new Set<string>(), recentes: string[] = [], out: LogoSpec[] = [], usedFonts = new Map<string, number>();
   const kinds: ("icone" | "iniciais" | "abstrato" | "nome")[] =
     brief.symbol && brief.symbol !== "tanto-faz"
       ? brief.symbol === "nome" ? ["nome", "nome", "iniciais"] : [brief.symbol, brief.symbol, brief.symbol, "nome"]
+      // Quem não disse a profissão recebe mais letra do que desenho: um símbolo qualquer afirmaria a profissão errada.
+      : p.id === "profissional" && !conhece ? ["iniciais", "nome", "icone", "iniciais", "abstrato", "nome"]
+      : conhece || p.id === "pet" ? ["icone", "icone", "iniciais", "icone", "icone", "nome"]
       : ["icone", "abstrato", "icone", "iniciais", "icone", "nome"];
   const allowed = kinds.filter((k) => !brief.avoid.includes(k));
   const kindList = allowed.length ? allowed : (["nome"] as const);
-  let iconAt = round * (wanted.length >= 3 ? 1 : 5), geoAt = round * 3;
-  for (let i = 0; out.length < count && i < count * 8; i++) {
-    // Uma em cada seis é surpresa: um estilo vizinho que a pessoa não pediu.
-    const style = i % 6 === 5 && others.length ? others[i % others.length] : styles[i % styles.length];
+  let iconAt = 0, geoAt = round * 2, nomeAt = round, claraAt = round, escuraAt = round + 1;
+  for (let i = 0; out.length < count && i < count * 10; i++) {
+    // Cada volta na lista de tipos anda um passo nas outras listas: sem isso, estilo, cor e tipo ficam presos em pares.
+    const volta = Math.floor(i / kindList.length);
+    // Uma em cada sete é surpresa: um estilo vizinho que a pessoa não pediu.
+    const style = i % 7 === 5 && others.length ? others[volta % others.length] : styles[(i + volta) % styles.length];
     const r = RECIPE[style], kind = kindList[i % kindList.length];
     const font = fontPool[style].reduce((a, b) => ((usedFonts.get(b) ?? 0) < (usedFonts.get(a) ?? 0) ? b : a));
-    const script = SCRIPT_FONTS.has(font);
-    let layout = kind === "nome" ? (["wordmark", "block", "wordmark"] as const)[out.length % 3] : r.layouts[(i + round) % r.layouts.length];
+    const script = SCRIPT_FONTS.has(font), dark = out.length % 5 === 3;
+    let layout = kind === "nome" ? (["wordmark", "block"] as const)[nomeAt % 2] : r.layouts[(i + volta + round) % r.layouts.length];
     if (kind !== "nome" && layout === "wordmark") layout = "horizontal";
-    if (layout === "badge" && (script || brief.name.length > 22)) layout = "stacked";
+    // No selo o texto corre na curva: nome longo, frase longa ou nome de três letras não cabem bem.
+    if (layout === "badge" && (script || brief.name.length > 22 || brief.name.length < 4 || brief.tagline.length > 28)) layout = "stacked";
     let shape = r.shapes[Math.floor(R() * r.shapes.length)];
-    if (kind === "iniciais" && shape === "none") shape = (["circle", "squircle", "hexagon", "ring"] as const)[i % 4];
+    if (kind === "iniciais" && shape === "none") shape = (["circle", "squircle", "hexagon"] as const)[i % 3];
     if (kind === "abstrato" && layout !== "badge") shape = "none";
+    if (layout === "horizontal" && (shape === "shield" || shape === "arch")) shape = "squircle";
     if (layout === "badge" && shape !== "ring" && R() > 0.6) shape = "ring";
     if (layout === "badge" && shape === "none") shape = "circle";
+    if ((kind === "iniciais" || kind === "nome") && layout !== "badge" && pareceRegistro(letras, shape)) shape = "squircle";
     let letterCase = r.cases[Math.floor(R() * r.cases.length)];
     if (script || (letterCase === "lower" && brief.purpose === "profissional")) letterCase = "original";
     const mark: LogoSpec["mark"] =
       kind === "nome" ? { type: "none" } : kind === "iniciais" ? { type: "monogram", text: "" }
       : kind === "abstrato" ? { type: "geo", kind: geos[geoAt++ % geos.length], seed: (hash(brief.name) + i * 37 + round * 11) % 9999 }
-      : pickIcon(icons[iconAt++ % icons.length], r.looks[Math.floor(R() * r.looks.length)]);
-    const color = colors[out.length % colors.length];
+      : pickIcon(icone(iconAt++), r.looks[Math.floor(R() * r.looks.length)]);
+    const at = dark ? escuraAt : claraAt;
+    let color = colors[(at + Math.floor(at / colors.length)) % colors.length];
+    // Água vermelha e coração verde parecem erro: sem pedido de cor, o símbolo puxa a cor dele em metade das vezes.
+    const natural = !brief.colors.length && out.length % 2 === 0 && (mark.type === "icon" ? NATURAL[mark.id] : mark.type === "geo" ? NATURAL[mark.kind] : undefined);
+    if (natural) color = natural.find((c) => colors.includes(c)) ?? natural[0];
+    const nomeSo = layout === "wordmark", enfeites = nomeSo ? [...new Set(r.details)] : r.details;
+    let detail: LogoSpec["detail"] = nomeSo ? enfeites[(nomeAt >> 1) % enfeites.length] : layout === "stacked" || layout === "horizontal" ? (brief.tagline ? "none" : r.details[Math.floor(R() * r.details.length)]) : "none";
+    if (detail === "bars" && nomeSo && !brief.tagline) detail = "none";
+    let colors_ = palette(color, style, R, dark, mark.type === "geo" || (mark.type === "icon" && mark.look === "duo"));
+    // Amarelo solto no branco some: ganha uma forma por trás ou vai para o fundo escuro.
+    if (color === "amarelo" && !dark && layout !== "badge" && layout !== "block") { if (mark.type === "geo") colors_ = palette(color, style, R, true, true); else if (mark.type === "icon" && (shape === "none" || shape === "ring")) shape = "circle"; }
+    // Frase pequena em branco sobre a cor pede uma cor mais fechada. No laranja, a tinta é que escurece.
+    if (!dark && brief.tagline && !brief.colors.some((c) => c.startsWith("#")) && color !== "amarelo" && color !== "laranja" && (layout === "block" || (layout === "badge" && shape !== "ring"))) colors_ = { ...colors_, primary: ensureContrast(colors_.primary, "#ffffff", 4.5) };
     const spec: LogoSpec = {
       v: 1, name: brief.name, tagline: brief.tagline, purpose: brief.purpose, style, layout, mark, shape, font, letterCase,
-      tracking: script ? 0 : r.tracking[Math.floor(R() * r.tracking.length)], markScale: 1, gap: 1,
-      detail: layout === "wordmark" ? (r.details.find((d) => d !== "none") ?? "none") : layout === "stacked" || layout === "horizontal" ? (brief.tagline ? "none" : r.details[Math.floor(R() * r.details.length)]) : "none",
-      accentWord: brief.name.includes(" ") && (layout === "horizontal" || layout === "wordmark") && R() > 0.55,
-      colors: palette(color, style, R, out.length % 5 === 3),
+      tracking: script ? 0 : r.tracking[Math.floor(R() * r.tracking.length)], markScale: 1, gap: 1, detail,
+      accentWord: brief.name.includes(" ") && (layout === "horizontal" || nomeSo) && R() > 0.55,
+      colors: colors_,
     };
-    const key = `${font}|${layout}|${mark.type}|${"id" in mark ? mark.id : "kind" in mark ? mark.kind : ""}`;
-    if (used.has(key)) continue;
-    used.add(key);
+    // Parecido demais com um dos seis anteriores: mesma montagem, forma, cor e tipo de símbolo.
+    const cara = `${layout}|${shape}|${color}|${mark.type}`, key = `${font}|${layout}|${mark.type}|${"id" in mark ? mark.id : "kind" in mark ? mark.kind : ""}`;
+    if (used.has(key) || (recentes.includes(cara) && i < count * 6)) continue;
+    used.add(key); recentes.push(cara); if (recentes.length > 6) recentes.shift();
+    if (kind === "nome") nomeAt++;
+    if (dark) escuraAt++; else claraAt++;
     usedFonts.set(font, (usedFonts.get(font) ?? 0) + 1);
     out.push(spec);
   }

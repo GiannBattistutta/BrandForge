@@ -1,10 +1,11 @@
 import type { PackageId } from "./plans";
 /** Lista leve para o navegador. O teste saas.test.ts garante que ela bate com a do servidor. */
-export const ARQUIVOS: { id: string; label: string; need: PackageId }[] = [
+export const ARQUIVOS: { id: string; label: string; need: PackageId; frase?: true }[] = [
   { id: "logo-png", label: "Logo em imagem (PNG)", need: "logo" }, { id: "logo-svg", label: "Logo para gráfica (SVG)", need: "logo" }, { id: "logo-pdf", label: "Logo para gráfica (PDF)", need: "logo" },
   { id: "logo-dark-png", label: "Logo para outro fundo (PNG)", need: "identidade" }, { id: "logo-dark-svg", label: "Logo para outro fundo (SVG)", need: "identidade" },
   { id: "logo-black-png", label: "Logo todo preto (PNG)", need: "identidade" }, { id: "logo-black-svg", label: "Logo todo preto (SVG)", need: "identidade" },
   { id: "logo-white-png", label: "Logo todo branco (PNG)", need: "identidade" }, { id: "logo-white-svg", label: "Logo todo branco (SVG)", need: "identidade" },
+  { id: "logo-sem-frase-png", label: "Logo sem a frase (PNG)", need: "identidade", frase: true }, { id: "logo-sem-frase-svg", label: "Logo sem a frase (SVG)", need: "identidade", frase: true },
   { id: "simbolo-png", label: "Só o símbolo (PNG)", need: "identidade" }, { id: "simbolo-svg", label: "Só o símbolo (SVG)", need: "identidade" }, { id: "guia", label: "Guia da marca", need: "identidade" },
   { id: "avatar", label: "Foto de perfil", need: "identidade" }, { id: "favicon", label: "Ícone de site", need: "identidade" },
   { id: "post", label: "Post de abertura", need: "kit" }, { id: "story", label: "Story", need: "kit" }, { id: "capa", label: "Capa do YouTube", need: "kit" }, { id: "cartao", label: "Cartão de visita", need: "kit" }, { id: "verso", label: "Verso do cartão", need: "kit" },
@@ -18,5 +19,6 @@ export const GRUPOS: { titulo: string; dica: string; ids: string[] }[] = [
   { titulo: "Para postar", dica: "Já no tamanho certo de cada rede.", ids: ["post", "story", "capa"] },
   { titulo: "Cartão, etiqueta e assinatura", dica: "Os dados saem do que você preencheu em Nome.", ids: ["cartao", "verso", "assinatura", "adesivo", "etiqueta", "appicon"] },
   { titulo: "Para outros fundos", dica: "Quando o logo normal não aparece bem em cima da cor ou da foto.", ids: ["logo-dark-png", "logo-white-png", "logo-black-png", "simbolo-png", "logo-dark-svg", "logo-white-svg", "logo-black-svg", "simbolo-svg"] },
+  { titulo: "Para bordar e para tamanhos pequenos", dica: "Sem a frase, o nome fica maior e a linha não embola.", ids: ["logo-sem-frase-svg", "logo-sem-frase-png"] },
   { titulo: "Guia da marca", dica: "As cores e letras do seu logo, para mandar a quem for criar algo para você.", ids: ["guia"] },
 ];

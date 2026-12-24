@@ -22,7 +22,7 @@ export function Topo() {
         <Link href="/planos">Preços</Link>
         <Link href="/marcas">Meus logos</Link>
         {me ? <Link href="/conta">Conta</Link> : <Link href="/entrar">Entrar</Link>}
-        <Link href="/criar" className="bt forte mini sempre">Criar logo</Link>
+        <Link href="/criar" className="bt mini sempre">Criar logo</Link>
       </nav>
     </div></header>
   );

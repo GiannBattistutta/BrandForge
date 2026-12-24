@@ -7,6 +7,7 @@ import { hexToRgb, isDark, toCmyk } from "@/engine/color";
 import { boxOf, fitInto, place, rect, toSvg, type Item, type Scene } from "@/engine/geom";
 import { renderLogo, renderSymbol, TAG_FONT, variantColors, type Variant } from "@/engine/logo";
 import { serverKit } from "@/engine/server-kit";
+import { tamanhoMinimo } from "@/engine/teste";
 import { textItems, textWidth } from "@/engine/text";
 import { FONTS, type LogoSpec } from "@/engine/types";
 import { plain } from "@/engine/search";
@@ -55,7 +56,7 @@ async function guidePdf(spec: LogoSpec) {
   const say = (t: string, size: number, x: number, y: number, fill = ink) => place(textItems(kit, tf, t, { size, fill }), 1, x, y);
   const wrap = (t: string, size: number, x: number, y: number, max: number, fill = soft) => {
     const lines: string[] = [""];
-    for (const w of t.split(" ")) { const n = `${lines.at(-1)} ${w}`.trim(); if (textWidth(kit, tf, n, size) > max) lines.push(w); else lines[lines.length - 1] = n; }
+    for (const w of t.split(/ (?!mm|px)/)) { const n = `${lines.at(-1)} ${w}`.trim(); if (textWidth(kit, tf, n, size) > max) lines.push(w); else lines[lines.length - 1] = n; }
     return lines.flatMap((l, i) => say(l, size, x, y + i * size * 1.45, fill));
   };
   const page = (items: Item[], bg = "#ffffff") => draw(doc.addPage([W, H]), [{ d: rect(0, 0, U, V), fill: bg }, ...items], k, H);
@@ -68,10 +69,12 @@ async function guidePdf(spec: LogoSpec) {
     return [{ d: rect(x - 1, y - 1, 516, 272, 11), fill: "#d9dde4" }, { d: rect(x, y, 514, 270, 10), fill: bg }, ...logo(v, x + 90, y + 55, 334, 160), ...say(t, 20, x, y + 302, soft)];
   })]);
   const sc = fitInto(renderLogo(spec, kit, { pad: 0 }).items, { x: 230, y: 260, w: 520, h: 260 }), b = boxOf(sc), m = Math.min(b.h, b.w) * 0.25;
+  // Medido neste logo: a menor letra ainda se lê nessa largura. Um número fixo erraria para nome longo e para nome curto.
+  const tam = tamanhoMinimo(spec, kit), minimo = `Largura mínima: ${tam.mm} mm no papel e ${tam.px} px na tela.${tam.semFrase && tam.semFrase.mm < tam.mm ? ` Sem a frase, pode chegar a ${tam.semFrase.mm} mm.` : ""} Menor que isso, use só o símbolo.`;
   const edge = (x: number, y: number, w: number, h: number, t = 1.5) => [rect(x, y, w, t), rect(x, y + h, w, t), rect(x, y, t, h), rect(x + w, y, t, h)].map((d) => ({ d, fill: "#e0457b" }));
   page([...say("Espaço livre e tamanho mínimo", 40, 70, 100), { d: rect(b.x - m, b.y - m, b.w + 2 * m, b.h + 2 * m), fill: c.bg }, ...edge(b.x - m, b.y - m, b.w + 2 * m, b.h + 2 * m), ...sc,
-    ...wrap("Mantenha esta margem livre em volta do logo. Ela equivale a um quarto da altura.", 20, 860, 270, 260), ...wrap("Largura mínima: 25 mm no papel e 120 px na tela. Abaixo disso, use só o símbolo.", 20, 860, 430, 260)]);
-  const sw = [["Principal", c.primary], ["Destaque", c.accent], ["Texto", c.text], ["Fundo", c.bg]] as const;
+    ...wrap("Mantenha esta margem livre em volta do logo. Ela equivale a um quarto da altura.", 20, 860, 270, 260), ...wrap(minimo, 20, 860, 430, 260)]);
+  const sw: [string, string][] = c.text === c.primary ? [["Principal e texto", c.primary], ["Destaque", c.accent], ["Fundo", c.bg]] : [["Principal", c.primary], ["Destaque", c.accent], ["Texto", c.text], ["Fundo", c.bg]];
   page([...say("Cores", 40, 70, 100), ...sw.flatMap(([t, hex], i) => {
     const x = 70 + i * 266, q = hexToRgb(hex);
     return [{ d: rect(x - 1, 139, 252, 322, 11), fill: "#d9dde4" }, { d: rect(x, 140, 250, 320, 10), fill: hex }, ...say(t, 24, x, 500), ...say(hex.toUpperCase(), 20, x, 536, soft), ...say(`RGB ${q.r}, ${q.g}, ${q.b}`, 18, x, 566, soft), ...say(`CMYK ${toCmyk(hex).join(", ")}`, 18, x, 594, soft)];
@@ -83,7 +86,7 @@ async function guidePdf(spec: LogoSpec) {
   return doc.save();
 }
 
-type FileDef = { id: string; path: string; label: string; need: PackageId; type: string; make: (s: LogoSpec) => Promise<Uint8Array> };
+type FileDef = { id: string; path: string; label: string; need: PackageId; type: string; /** Só entra quando o logo tem frase. */ frase?: true; make: (s: LogoSpec) => Promise<Uint8Array> };
 const V: [Variant, string, string][] = [["dark", "fundo-contrario", "para outro fundo"], ["black", "preto", "todo preto"], ["white", "branco", "todo branco"]];
 const app = (kind: AppKind): FileDef => ({ id: kind, path: `aplicacoes/${kind}.png`, label: APPS[kind].label, need: kind === "avatar" || kind === "favicon" ? "identidade" : "kit", type: "image/png", make: async (s) => png(renderApp(kind, s, serverKit()), APPS[kind].w) });
 export const FILES: FileDef[] = [
@@ -94,6 +97,8 @@ export const FILES: FileDef[] = [
     { id: `logo-${v}-png`, path: `versoes/logo-${f}.png`, label: `Logo ${t} (PNG)`, need: "identidade", type: "image/png", make: async (s) => png(version(s, v), 3000) },
     { id: `logo-${v}-svg`, path: `versoes/logo-${f}.svg`, label: `Logo ${t} (SVG)`, need: "identidade", type: "image/svg+xml", make: async (s) => svg(version(s, v)) },
   ]),
+  { id: "logo-sem-frase-png", path: "versoes/logo-sem-frase.png", label: "Logo sem a frase (PNG)", need: "identidade", type: "image/png", frase: true, make: (s) => png(renderLogo({ ...s, tagline: "" }, serverKit()), 3000) },
+  { id: "logo-sem-frase-svg", path: "versoes/logo-sem-frase.svg", label: "Logo sem a frase (SVG)", need: "identidade", type: "image/svg+xml", frase: true, make: async (s) => svg(renderLogo({ ...s, tagline: "" }, serverKit())) },
   { id: "simbolo-png", path: "simbolo/simbolo.png", label: "Só o símbolo (PNG)", need: "identidade", type: "image/png", make: (s) => png(renderSymbol(s, serverKit()), 2000) },
   { id: "simbolo-svg", path: "simbolo/simbolo.svg", label: "Só o símbolo (SVG)", need: "identidade", type: "image/svg+xml", make: async (s) => svg(renderSymbol(s, serverKit())) },
   { id: "guia", path: "guia-da-marca.pdf", label: "Guia da marca", need: "identidade", type: "application/pdf", make: guidePdf },
@@ -102,12 +107,12 @@ export const FILES: FileDef[] = [
   { id: "cartao-pdf", path: "impressao/cartao-90x50-sangria.pdf", label: "Cartão para gráfica", need: "kit", type: "application/pdf", make: cardPdf },
   { id: "adesivo-pdf", path: "impressao/adesivo-50mm.pdf", label: "Adesivo de 50 mm", need: "kit", type: "application/pdf", make: (s) => scenePdf(renderApp("adesivo", s, serverKit()), 50, `${s.name}: adesivo`) },
 ];
-export const filesFor = (tier: Tier) => FILES.filter((f) => covers(tier, f.need));
+export const filesFor = (tier: Tier, spec?: LogoSpec) => FILES.filter((f) => covers(tier, f.need) && (!f.frase || !spec || !!spec.tagline));
 
 export async function buildZip(spec: LogoSpec, tier: Tier): Promise<Uint8Array> {
   const root = slug(spec.name), out: Record<string, Uint8Array> = {};
-  for (const f of filesFor(tier)) out[`${root}/${f.path}`] = new Uint8Array(await f.make(spec));
-  out[`${root}/LEIA-ME.txt`] = strToU8(`${spec.name}\n\nQual arquivo usar\n- Site, documento, post: PNG (fundo transparente)\n- Gráfica, bordado, placa, corte: SVG ou PDF (aumenta sem perder qualidade)\n\nCores\n- Principal ${spec.colors.primary}\n- Destaque ${spec.colors.accent}\n- Texto ${spec.colors.text}\n\nLetra: ${FONTS.find((f) => f.id === spec.font)!.label} (Google Fonts, licença aberta)\n\nO uso comercial está liberado e não vence. Os símbolos vêm de um acervo aberto,\nentão outra marca pode usar um desenho parecido. Antes de registrar no INPI,\nfaça a busca em https://busca.inpi.gov.br\n`);
+  for (const f of filesFor(tier, spec)) out[`${root}/${f.path}`] = new Uint8Array(await f.make(spec));
+  out[`${root}/LEIA-ME.txt`] = strToU8(`${spec.name}\n\nQual arquivo usar\n- Site, documento, post: PNG (fundo transparente)\n- Gráfica, bordado, placa, corte: SVG ou PDF (aumenta sem perder qualidade)\n${spec.tagline && covers(tier, "identidade") ? "- Bordado e tamanhos pequenos: logo-sem-frase, na pasta versoes\n" : ""}\nCores\n- Principal ${spec.colors.primary}\n- Destaque ${spec.colors.accent}\n${spec.colors.text === spec.colors.primary ? "" : `- Texto ${spec.colors.text}\n`}\nLetra: ${FONTS.find((f) => f.id === spec.font)!.label} (Google Fonts, licença aberta)\n\nO uso comercial está liberado e não vence. Os símbolos vêm de um acervo aberto,\nentão outra marca pode usar um desenho parecido. Antes de registrar no INPI,\nfaça a busca em https://busca.inpi.gov.br\n`);
   return zipSync(out, { level: 4 });
 }
 export async function buildSample(spec: LogoSpec): Promise<Uint8Array> {

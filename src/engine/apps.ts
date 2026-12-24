@@ -1,8 +1,9 @@
 import type { Kit } from "./kit";
 import type { LogoSpec } from "./types";
-import { contrast, hexToOklch, isDark, oklch, onColor } from "./color";
+import { contrast, ensureContrast, hexToOklch, isDark, oklch, onColor } from "./color";
 import { boxOf, circle, fitInto, place, rect, ring, type Item, type Scene } from "./geom";
 import { renderLogo, renderSymbol, TAG_FONT, variantColors, type Variant } from "./logo";
+import { solid } from "./marks";
 import { limpa, textItems } from "./text";
 
 export const APP_KINDS = ["avatar", "cartao", "verso", "capa", "post", "story", "adesivo", "etiqueta", "camiseta", "sacola", "fachada", "appicon", "favicon", "assinatura"] as const;
@@ -44,8 +45,20 @@ export function renderApp(kind: AppKind, spec: LogoSpec, kit: Kit, guide = false
     return place(it, 1, center ? x - b.w / 2 - b.x : x, y);
   };
   const brand = onBrand(spec);
+  // O ícone já é um quadrado: iniciais no lugar do símbolo entram direto, sem um segundo quadro dentro dele.
+  const icone: LogoSpec = spec.mark.type === "none" || spec.layout === "wordmark" ? { ...brand.spec, shape: "none" } : brand.spec;
   const tint = isDark(c.bg) ? oklch(0.93, 0.02, hexToOklch(c.primary).h) : oklch(0.95, 0.02, hexToOklch(c.primary).h);
   const light = isDark(c.bg) ? { ...spec, colors: variantColors(c, "dark") } : spec;
+  // Adesivo e assinatura são sempre brancos: símbolo branco num logo rosa sumiria. Ele herda a cor do fundo.
+  // Selo e placa cheios já trazem o próprio fundo: neles a cor clara aparece bem e fica como a pessoa escolheu.
+  const lc = light.colors, claro = "#ffffff", ve = (h: string) => contrast(h, claro), detalhe = spec.mark.type === "geo" || spec.detail !== "none";
+  const cheio = (spec.layout === "block" || (spec.layout === "badge" && solid(spec.shape))) && ve(lc.primary) >= ve(lc.bg);
+  const some = (ve(lc.primary) < 1.8 && !cheio) || ve(lc.text) < 3 || (detalhe && ve(lc.accent) < 1.8);
+  /** A cor de mais presença do logo empresta o tom ao que sumiria: cinza não era cor de ninguém. */
+  const presente = ve(lc.bg) > ve(lc.primary) ? lc.bg : lc.primary, tinta = (h: string, min: number) => (ve(h) >= min ? h : ensureContrast(ve(h) < 1.8 ? presente : h, claro, min));
+  const cor = ve(lc.primary) >= 1.8 || cheio ? lc.primary : ensureContrast(presente, claro, 3), tom = hexToOklch(cor);
+  const apoio = !detalhe || ve(lc.accent) >= 1.8 ? lc.accent : oklch(tom.l > 0.6 ? 0.45 : 0.74, Math.min(tom.c, 0.12), tom.h);
+  const papel = some ? { ...light, colors: { bg: claro, text: tinta(lc.text, 4.6), accent: apoio, primary: cor } } : light;
   const compact = spec.layout === "badge" || spec.layout === "block";
   // Em peças largas o símbolo vai ao lado do nome; empilhado, o logo ficaria minúsculo.
   const wide = (s: LogoSpec): LogoSpec => (s.layout === "stacked" ? { ...s, layout: "horizontal", detail: "none" } : s.layout === "badge" ? { ...s, layout: "horizontal", shape: "none" } : s);
@@ -63,11 +76,11 @@ export function renderApp(kind: AppKind, spec: LogoSpec, kit: Kit, guide = false
       const box: [number, number, number, number] = compact ? [150, 150, 780, 780] : [240, 240, 600, 600];
       return { w, h, bg: brand.bg, items: compact && spec.layout === "badge" ? logo(...box, brand.spec) : sym(...box, brand.spec) };
     }
-    case "appicon": return { w, h, bg: brand.bg, items: sym(252, 252, 520, 520, brand.spec) };
+    case "appicon": return { w, h, bg: brand.bg, items: sym(252, 252, 520, 520, icone) };
     case "favicon": {
-      return { w, h, bg: null, items: [{ d: rect(0, 0, 512, 512, 110), fill: brand.bg }, ...sym(96, 96, 320, 320, brand.spec)] };
+      return { w, h, bg: null, items: [{ d: rect(0, 0, 512, 512, 110), fill: brand.bg }, ...sym(96, 96, 320, 320, icone)] };
     }
-    case "cartao": return { w, h, bg: c.bg, items: logo(200, 130, 680, 340) };
+    case "cartao": return { w, h, bg: c.bg, items: logo(180, 96, 720, 408) };
     case "verso": {
       const ink = onColor(brand.bg), rows: [string, number, string][] = [[say.name, 58, ink], [say.role, 34, ink], [say.phone, 38, ink], [say.link, 38, ink]];
       return { w, h, bg: brand.bg, items: rows.some(([t]) => t) ? [...column(rows, 100, 300, 600), ...sym(770, 195, 210, 210, brand.spec)] : sym(400, 160, 280, 280, brand.spec) };
@@ -77,10 +90,10 @@ export function renderApp(kind: AppKind, spec: LogoSpec, kit: Kit, guide = false
     case "story": return { w, h, bg: brand.bg, items: logo(150, 560, 780, 800, brand.spec) };
     case "adesivo": {
       const s = compact ? 860 : 700;
-      return { w, h, bg: null, items: [{ d: circle(600, 600, 590), fill: "#ffffff" }, { d: ring(600, 600, 590, 6), fill: "#d5d8de" }, { d: ring(600, 600, 556, 10), fill: light.colors.primary }, ...logo(600 - s / 2, 600 - s * 0.36, s, s * 0.72, light)] };
+      return { w, h, bg: null, items: [{ d: circle(600, 600, 590), fill: "#ffffff" }, { d: ring(600, 600, 590, 6), fill: "#d5d8de" }, { d: ring(600, 600, 556, 10), fill: papel.colors.primary }, ...logo(600 - s / 2, 600 - s * 0.36, s, s * 0.72, papel)] };
     }
     case "etiqueta": return { w, h, bg: null, items: [{ d: rect(0, 0, w, h, 60), fill: light.colors.bg }, { d: rect(0, h - 210, w, 210, 60) + rect(0, h - 210, w, 100), fill: light.colors.primary }, ...logo(230, 80, 740, 400, light), ...(say.product ? label(say.product, Math.min(74, 1500 / say.product.length), 600, h - 80, onColor(light.colors.primary), true) : [])] };
-    case "assinatura": return { w, h, bg: "#ffffff", items: [...sym(40, 60, 280, 280, light), { d: rect(370, 70, 4, 260), fill: light.colors.accent }, ...column([[say.name || spec.name, 54, light.colors.text], [say.role, 36, "#5a606b"], [say.phone, 36, "#5a606b"], [say.link, 36, "#5a606b"], [say.name ? spec.name : spec.tagline, 36, light.colors.primary]], 430, 200, 720)] };
+    case "assinatura": return { w, h, bg: "#ffffff", items: [...sym(40, 60, 280, 280, papel), { d: rect(370, 70, 4, 260), fill: tinta(papel.colors.accent, 1.8) }, ...column([[say.name || spec.name, 54, papel.colors.text], [say.role, 36, "#5a606b"], [say.phone, 36, "#5a606b"], [say.link, 36, "#5a606b"], [say.name ? spec.name : spec.tagline, 36, tinta(papel.colors.primary, 4.5)]], 430, 200, 720)] };
     case "camiseta": {
       const shirt = "M330 130C380 190 620 190 670 130L800 180L940 370L810 460L760 400V900H240V400L190 460L60 370L200 180Z";
       const dk = oklch(0.27, 0.03, hexToOklch(c.primary).h);

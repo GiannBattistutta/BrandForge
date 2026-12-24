@@ -9,10 +9,11 @@ import { emptyBrief, propose } from "@/engine/propose";
 import { ARQUIVOS } from "@/lib/files-list";
 import { covers, FREE_PROJECTS, priceFor, sameBrand } from "@/lib/plans";
 import { checkPassword, hashPassword, makeReset, newId, useReset, type User } from "@/server/auth";
-import { allow, one, run } from "@/server/db";
+import { all, allow, faxina, one, run } from "@/server/db";
 import { buildSample, buildZip, FILES, filesFor } from "@/server/files";
 import { route } from "@/server/http";
 import { applyEvent, applySession, buyPackage, buyPro, markPaid, setPro, simulated } from "@/server/pay";
+import { abrirVotacao, apagarVotacao, verVotacao, votar } from "@/server/votos";
 import { createProject, deleteProject, getProject, listProjects, saveProject } from "@/server/projects";
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "bf-")), spec = propose({ ...emptyBrief(), name: "Doce Jasmim", tagline: "Bolos de festa", purpose: "comida" }, 1)[0];
@@ -25,7 +26,7 @@ describe("preços", () => {
   it("deixa corrigir a grafia, não trocar de marca", () => { expect(sameBrand("Doce Jasmim", "Doce Jásmin")).toBe(true); expect(sameBrand("Doce Jasmim", "Doce Jasmine")).toBe(true); expect(sameBrand("Doce Jasmim", "Padaria Real")).toBe(false); expect(sameBrand("Lua", "Rua")).toBe(true); expect(sameBrand("Lua", "Sol")).toBe(false); });
 });
 describe("arquivos", () => {
-  it("a lista da tela é a mesma do servidor", () => expect(ARQUIVOS).toEqual(FILES.map(({ id, label, need }) => ({ id, label, need }))));
+  it("a lista da tela é a mesma do servidor", () => expect(ARQUIVOS).toEqual(FILES.map(({ id, label, need, frase }) => ({ id, label, need, ...(frase ? { frase } : {}) }))));
   it("cada pacote entrega o que promete e nada além", async () => {
     for (const t of ["logo", "identidade", "kit"] as const) {
       const z = unzipSync(await buildZip(spec, t)), names = Object.keys(z);
@@ -82,3 +83,54 @@ describe("compra", () => {
   it("pagamento de mentira some com chave da Stripe ou em produção", () => { expect(simulated()).toBe(true); process.env.STRIPE_SECRET_KEY = "x"; expect(simulated()).toBe(false); delete process.env.STRIPE_SECRET_KEY; process.env.VERCEL_ENV = "production"; expect(simulated()).toBe(false); delete process.env.VERCEL_ENV; });
 });
 it("rotas recusam pedido vindo de outro site", async () => { const h = route(async () => Response.json({ ok: 1 })), r = (o?: string) => h(new Request("http://localhost:3210/api/x", { method: "POST", headers: { host: "localhost:3210", ...(o ? { origin: o } : {}) } }), {}); expect((await r("http://localhost:3210")).status).toBe(200); expect((await r("https://mal.example")).status).toBe(403); expect((await r()).status).toBe(403); });
+
+describe("compras em aberto", () => {
+  const pedido = (url: string) => url.split("=")[1];
+  it("apagar o logo encerra a compra que ficou aberta", async () => { const u = await user(), id = await createProject(u, spec), o = pedido(await buyPackage(u, id, "kit", "http://x")); await deleteProject(u, id); await markPaid(o, "t"); expect(await one(`SELECT 1 FROM orders WHERE id = ?`, o)).toBeUndefined(); });
+  it("abrir outra compra encerra a anterior", async () => {
+    const u = await user(), id = await createProject(u, spec), a = pedido(await buyPackage(u, id, "logo", "http://x")), b = pedido(await buyPackage(u, id, "kit", "http://x"));
+    await markPaid(a, "t"); await markPaid(b, "t"); expect(await all(`SELECT package, cents FROM orders WHERE project_id = ? AND status = 'pago'`, id)).toMatchObject([{ package: "kit", cents: 4990 }]);
+  });
+  it("ninguém encerra a compra de outra pessoa", async () => { const a = await user(), b = await user(), id = await createProject(a, spec), o = pedido(await buyPackage(a, id, "logo", "http://x")); await deleteProject(b, id); expect(await one(`SELECT status FROM orders WHERE id = ?`, o)).toMatchObject({ status: "aberto" }); });
+});
+describe("faxina", () => {
+  it("apaga o que venceu e nunca guarda IP nem e-mail em claro", async () => {
+    await allow("login:ana@teste.test", 5, 900); await allow("voto:x:203.0.113.1", 5, 900);
+    expect(JSON.stringify(await all(`SELECT key FROM hits`))).not.toMatch(/ana@|203\.0/);
+    const { id } = await abrirVotacao([spec, spec]); await votar(id, "aparelho-numero-um", 0);
+    await run(`UPDATE polls SET expires_at = 1 WHERE id = ?`, id); await run(`UPDATE hits SET slot = 5`).catch(() => run(`DELETE FROM hits`)); await faxina();
+    expect(await one(`SELECT COUNT(*) n FROM polls WHERE id = ?`, id)).toMatchObject({ n: 0 }); expect(await one(`SELECT COUNT(*) n FROM votes WHERE poll_id = ?`, id)).toMatchObject({ n: 0 }); expect(await one(`SELECT COUNT(*) n FROM hits`)).toMatchObject({ n: 0 });
+  });
+});
+describe("votação", () => {
+  it("conta um voto por aparelho e deixa trocar", async () => {
+    const { id, chave } = await abrirVotacao([spec, { ...spec, layout: "badge" }]);
+    expect(chave.length).toBeGreaterThan(20);
+    await votar(id, "aparelho-numero-um", 0); await votar(id, "aparelho-numero-dois", 1); await votar(id, "aparelho-numero-um", 1);
+    expect((await verVotacao(id)).votos).toEqual([0, 2]);
+    await expect(votar(id, "aparelho-numero-um", 2)).rejects.toMatchObject({ status: 400 });
+  });
+  it("não publica telefone nem dados do cartão", async () => { const { id } = await abrirVotacao([{ ...spec, contact: { name: "Ana", phone: "11 90000-0000" } }, spec]); expect(JSON.stringify(await verVotacao(id))).not.toMatch(/Ana|90000/); });
+  it("as rotas conferem origem, lista e chave, e a imagem do link sai pronta", async () => {
+    const lista = await import("@/app/api/votos/route"), uma = await import("@/app/api/votos/[id]/route"), og = await import("@/app/v/[id]/opengraph-image");
+    const req = (metodo: string, dado?: unknown, de = "http://localhost:3210") => new Request("http://localhost:3210/api/votos", { method: metodo, headers: { origin: de, host: "localhost:3210" }, body: dado && JSON.stringify(dado) } as RequestInit);
+    expect((await lista.POST(req("POST", { opcoes: [spec, spec] }, "https://outro.example"), {})).status).toBe(403);
+    expect(await (await lista.POST(req("POST", { opcoes: [spec] }), {})).json()).toMatchObject({ error: "Guarde pelo menos dois logos para comparar." });
+    const feita = await lista.POST(req("POST", { opcoes: [spec, { ...spec, layout: "stacked" }, { ...spec, layout: "badge", shape: "circle" }] }), {}); expect(feita.status).toBe(201);
+    const { id, chave } = await feita.json(), ctx = { params: Promise.resolve({ id }) };
+    expect((await (await uma.POST(req("POST", { eleitor: "aparelho-numero-um", escolha: 2 }), ctx)).json()).votos).toEqual([0, 0, 1]);
+    expect(await (await uma.GET(req("GET"), ctx)).text()).not.toContain(chave);
+    const png = Buffer.from(await (await og.default(ctx)).arrayBuffer()); expect(png.subarray(1, 4).toString()).toBe("PNG"); expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
+    if (process.env.FOTO) fs.writeFileSync("qa/out/link.png", png);
+    expect((await uma.DELETE(req("DELETE", { chave: "x".repeat(24) }), ctx)).status).toBe(404); expect((await uma.DELETE(req("DELETE", { chave }), ctx)).status).toBe(200); expect((await uma.GET(req("GET"), ctx)).status).toBe(404);
+    expect((await og.default(ctx)).status).toBe(200);
+  });
+  it("só quem criou apaga, e os votos vão junto", async () => {
+    const { id, chave } = await abrirVotacao([spec, spec]); await votar(id, "aparelho-numero-um", 0);
+    await expect(apagarVotacao(id, "chave-errada-chave-errada")).rejects.toMatchObject({ status: 404 });
+    await apagarVotacao(id, chave);
+    await expect(verVotacao(id)).rejects.toMatchObject({ status: 404 });
+    expect(await one(`SELECT COUNT(*) n FROM votes WHERE poll_id = ?`, id)).toMatchObject({ n: 0 });
+  });
+  it("vence em 30 dias", async () => { const { id } = await abrirVotacao([spec, spec]); await run(`UPDATE polls SET expires_at = ? WHERE id = ?`, Date.now() - 1, id); await expect(verVotacao(id)).rejects.toMatchObject({ status: 404 }); await expect(votar(id, "aparelho-numero-um", 0)).rejects.toMatchObject({ status: 404 }); });
+});

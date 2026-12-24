@@ -27,10 +27,10 @@ brandy|conhaque taça bar whisky bebida
 flower|flor floricultura delicado beleza
 flower-lotus|lótus yoga spa bem-estar meditação estética
 flower-tulip|tulipa flor floricultura
-leaf|folha natural natureza sustentável vegano orgânico
-plant|planta broto crescimento jardinagem
+leaf|folha natural natureza sustentável vegano orgânico verde ecologia ambiental sustentabilidade floresta
+plant|planta broto crescimento jardinagem verde ecologia ambiental sustentabilidade floresta
 potted-plant|planta jardim suculenta paisagismo
-tree|árvore natureza sítio parque
+tree|árvore natureza sítio parque verde ecologia ambiental sustentabilidade floresta
 tree-evergreen|pinheiro natureza montanha camping
 tree-palm|palmeira praia verão turismo
 cactus|cacto suculenta deserto
@@ -45,14 +45,14 @@ shooting-star|estrela sonho desejo
 cloud|nuvem céu software
 lightning|raio energia elétrica rápido força
 fire|fogo churrasco energia paixão
-drop|gota água limpeza óleo
+drop|gota água limpeza óleo rio
 snowflake|floco neve gelo frio inverno ar condicionado
 wind|vento ar
-waves|ondas mar praia surf piscina
+waves|ondas mar praia surf piscina água rio
 mountains|montanha aventura trilha viagem
 rainbow|arco-íris infantil alegria diversidade
 planet|planeta espaço ciência
-globe-hemisphere-west|globo planeta terra mundo viagem global idiomas
+globe-hemisphere-west|globo planeta terra mundo viagem global idiomas ecologia sustentabilidade ambiental planeta
 compass|bússola viagem direção aventura consultoria
 map-pin|pino alfinete local endereço imobiliária turismo
 airplane-tilt|avião viagem turismo
@@ -60,7 +60,7 @@ suitcase-rolling|mala viagem turismo
 tent|barraca camping aventura
 sailboat|barco vela mar
 anchor|âncora mar náutico igreja firmeza
-heart|coração amor saúde cuidado casamento
+heart|coração amor saúde cuidado casamento romance
 hand-heart|mão doação ong cuidado solidariedade
 handshake|aperto mãos parceria negócio acordo
 hands-clapping|palmas mãos aplauso evento teatro
@@ -99,7 +99,7 @@ tote|sacola loja ecobag
 shopping-bag|sacola loja compras
 shopping-cart|carrinho loja mercado
 storefront|barraca toldo loja comércio mercadinho
-diamond|diamante joia luxo semijoias
+diamond|losango forma
 crown|coroa rei rainha luxo realeza
 crown-simple|coroa realeza luxo
 yarn|novelo lã crochê tricô artesanato
@@ -117,7 +117,7 @@ youtube-logo|IGNORAR
 play|play vídeo canal música
 broadcast|antena sinal transmissão live rádio podcast
 microphone|microfone podcast canto voz
-microphone-stage|microfone show cantor podcast palco
+microphone-stage|microfone show cantor podcast palco sertanejo pagode samba palestra congresso rap
 headphones|fone música podcast dj
 music-notes|nota musical música banda aula
 guitar|guitarra violão banda rock
@@ -159,14 +159,14 @@ hammer|martelo obra marcenaria reforma
 toolbox|caixa ferramentas manutenção marido de aluguel
 hard-hat|capacete obra construção engenharia
 buildings|prédio imobiliária construção condomínio
-house|casa lar imobiliária família
+house|casa lar imobiliária família reforma
 house-line|casa lar decoração família
 key|chave imobiliária chaveiro segurança
 couch|sofá móveis decoração
 lamp|luminária decoração design
 armchair|poltrona móveis decoração
 plug|tomada eletricista energia
-lightbulb|lâmpada ideia criatividade curso
+lightbulb|lâmpada ideia criatividade curso palestra
 code|código programação software app
 cpu|chip tecnologia computador
 circuitry|placa circuito tecnologia ia
@@ -181,7 +181,7 @@ piggy-bank|cofrinho economia finanças
 scales|balança advogado justiça direito
 gavel|martelo advogado direito leilão
 briefcase|maleta negócio consultoria
-megaphone|megafone marketing divulgação
+megaphone|megafone marketing divulgação congresso
 chat-circle|balão conversa atendimento social
 users-three|gente pessoas comunidade equipe família
 baby|bebê infantil maternidade berçário
@@ -189,9 +189,9 @@ baby-carriage|carrinho bebê maternidade enxoval
 puzzle-piece|peça quebra-cabeça infantil autismo terapia
 kite|EXTRA
 teddy-bear|EXTRA
-paw-print|pata pet shop cachorro gato veterinário
-dog|cachorro pet shop
-cat|gato pet
+paw-print|pata pet shop cachorro gato veterinário cão animal bicho banho tosa
+dog|cachorro pet shop cão
+cat|gato pet gata bichano
 horse|cavalo haras fazenda rodeio
 cow|vaca fazenda leite agro
 rabbit|coelho pet páscoa
@@ -205,7 +205,6 @@ heartbeat|batimento coração saúde cardiologia clínica fitness
 first-aid|cruz socorro saúde farmácia clínica
 pill|comprimido cápsula farmácia remédio saúde
 brain|cérebro psicologia mente terapia
-hand-peace|EXTRA
 peace|paz
 infinity|infinito amor eterno casamento
 yin-yang|equilíbrio oriental artes marciais
@@ -213,6 +212,79 @@ boxing-glove|luva boxe luta academia
 flag-banner|bandeira time evento
 flag-checkered|bandeira corrida automobilismo kart
 fingerprint|digital impressão identidade único
+sketch-logo|diamante joia pedra semijoias joalheria luxo anel
+knife|faca açougue churrasco carne cutelaria
+popcorn|pipoca cinema lanche festa
+egg|ovo granja galinha
+bowl-steam|sopa caldo lámen quente panela
+avocado|abacate fruta saudável hortifruti
+onigiri|japonês sushi oriental comida
+tea-bag|chá infusão ervas
+beer-bottle|garrafa cerveja bar bebida
+cheese|queijo laticínio frios
+orange-slice|laranja suco fruta gomo
+basket|cesta feira mercado hortifruti
+cowboy-hat|chapéu cowboy sertanejo rodeio country fazenda
+baseball-cap|boné moda streetwear acessório
+sunglasses|óculos escuros verão moda ótica
+watch|relógio relojoaria acessório
+backpack|mochila escola viagem
+hoodie|moletom moda roupa streetwear
+pants|calça jeans moda roupa
+washing-machine|lavanderia máquina lavar roupa
+bathtub|banheira banho piscina relaxar
+bed|cama pousada hotel colchão enxoval
+screwdriver|chave fenda ferramenta conserto montagem
+paint-bucket|tinta pintura pintor lata
+shovel|pá jardim obra construção
+ladder|escada obra manutenção
+fan|ventilador ventilação ar condicionado
+solar-panel|placa solar energia fotovoltaica
+tractor|trator fazenda agro agropecuária roça
+farm|fazenda sítio roça agro rural
+steering-wheel|volante autoescola motorista carro
+tire|pneu borracharia roda
+gas-pump|posto gasolina combustível
+bus|ônibus excursão transporte
+scooter|patinete lambreta entrega
+boat|barco lancha pesca passeio
+swimming-pool|piscina natação piscineiro
+person-simple-swim|natação nadador piscina esporte
+person-simple-bike|ciclista bicicleta pedal esporte
+racquet|raquete tênis beach tennis padel
+ping-pong|raquete tênis de mesa pingue-pongue
+bowling-ball|boliche bola jogo
+hand-fist|punho luta força resistência
+hand-peace|paz amor hippie juventude
+footprints|pegadas caminhada trilha podologia
+hand-palm|mão palma apoio
+hand-coins|dinheiro empréstimo finanças
+credit-card|cartão pagamento finanças
+bank|banco finanças instituição museu
+syringe|seringa vacina injeção enfermagem
+flask|laboratório química ciência
+dna|genética biologia ciência laboratório
+atom|átomo física ciência
+microscope|microscópio laboratório ciência pesquisa
+wheelchair|cadeira de rodas acessibilidade inclusão
+ear|ouvido audição fonoaudiologia
+lock-key|cadeado chaveiro segurança tranca
+printer|impressora gráfica copiadora impressão
+stamp|carimbo cartório gráfica
+newspaper|jornal notícias imprensa
+television|televisão tv série vídeo
+radio|rádio som antigo
+cassette-tape|fita cassete retrô música
+disco-ball|globo discoteca balada festa
+magic-wand|varinha mágica mágico encanto
+castle-turret|castelo infantil torre princesa
+treasure-chest|baú tesouro brinquedo
+lighthouse|farol mar guia esperança
+bell-ringing|sino sininho igreja aviso
+envelope-open|carta convite envelope mensagem
+campfire|fogueira acampamento junina arraiá
+recycle|reciclagem ecologia ambiental sustentabilidade
+drone|drone filmagem aérea tecnologia
 quotes|aspas citação escritor comunicação
 at|EXTRA
 hash|EXTRA

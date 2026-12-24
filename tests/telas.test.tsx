@@ -1,0 +1,261 @@
+// @vitest-environment happy-dom
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { act, type ReactNode } from "react";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { abrir, acha, ate, defeitos, digita, espera, fechar, foto, nav, rotas, tecla, texto, toca } from "./navegador";
+import { Barra, Topo } from "@/components/Chrome";
+import Conta from "@/app/conta/page";
+import Criar from "@/app/criar/page";
+import Editor from "@/app/editor/page";
+import Entrar from "@/app/entrar/page";
+import Entrevista from "@/app/entrevista/page";
+import Inicio from "@/app/page";
+import Marcas from "@/app/marcas/page";
+import NaoAchou from "@/app/not-found";
+import Planos from "@/app/planos/page";
+import Privacidade from "@/app/privacidade/page";
+import Propostas from "@/app/propostas/page";
+import Redefinir from "@/app/redefinir/page";
+import Termos from "@/app/termos/page";
+import Votacao from "@/app/v/[id]/page";
+import { emptyBrief, propose } from "@/engine/propose";
+import type { LogoSpec } from "@/engine/types";
+import { abrirNoEditor, download, forgetMe, local } from "@/lib/client";
+import { abrirVotacao, apagarVotacao, verVotacao, votar } from "@/server/votos";
+
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), "bf-t-"));
+const brief = { ...emptyBrief(), name: "Doce Jasmim", tagline: "Bolos de festa", purpose: "comida" };
+const Tela = ({ children }: { children: ReactNode }) => <><Topo />{children}<Barra /></>;
+const falha = async (f: () => Promise<unknown>) => { try { return { status: 200, data: await f() }; } catch (e) { return { status: (e as { status?: number }).status ?? 500, data: { error: (e as Error).message } }; } };
+beforeAll(() => {
+  process.env.DATABASE_URL = `file:${path.join(dir, "t.db")}`;
+  rotas["/api/eu"] = () => ({ status: 200, data: { user: null } });
+  rotas["/api/projetos"] = () => ({ status: 401, data: { error: "Entre na sua conta." } });
+  rotas["/api/votos"] = (u, m, b) => falha(async () => {
+    const id = u.pathname.split("/")[3], d = b as { opcoes: LogoSpec[]; eleitor: string; escolha: number; chave: string };
+    if (!id) return abrirVotacao(d.opcoes);
+    if (m === "DELETE") { await apagarVotacao(id, d.chave); return { ok: true }; }
+    if (m === "POST") await votar(id, d.eleitor, d.escolha);
+    const { opcoes, votos, ate } = await verVotacao(id); return { opcoes, votos, ate };
+  });
+});
+afterAll(async () => { await fechar(); fs.rmSync(dir, { recursive: true, force: true }); });
+const semConta = { "/api/eu": () => ({ status: 200, data: { user: null } }), "/api/projetos": () => ({ status: 401, data: { error: "Entre na sua conta." } }) };
+beforeEach(async () => { await fechar(); localStorage.clear(); forgetMe(); Object.assign(rotas, semConta); nav.push.mockClear(); nav.replace.mockClear(); });
+
+describe("toda tela abre sem defeito", () => {
+  const telas: [string, string, () => ReactNode][] = [["inicio", "/", () => <Inicio />], ["criar", "/criar", () => <Criar />], ["entrevista", "/entrevista", () => <Entrevista />], ["propostas-vazia", "/propostas", () => <Propostas />], ["editor-vazio", "/editor", () => <Editor />], ["marcas", "/marcas", () => <Marcas />], ["conta", "/conta", () => <Conta />], ["entrar", "/entrar", () => <Entrar />], ["redefinir", "/redefinir?t=x", () => <Redefinir />], ["planos", "/planos", () => <Planos />], ["termos", "/termos", () => <Termos />], ["privacidade", "/privacidade", () => <Privacidade />], ["nao-achou", "/xyz", () => <NaoAchou />]];
+  for (const [nome, url, f] of telas) it(nome, async () => { await abrir(<Tela>{f()}</Tela>, url); await espera(60); foto(nome); if (nav.push.mock.calls.length || nav.replace.mock.calls.length) return; expect(defeitos()).toEqual([]); });
+});
+describe("criar e escolher", () => {
+  it("do nome às propostas", async () => {
+    await abrir(<Tela><Criar /></Tela>, "/criar");
+    await digita(/^Nome/, "Doce Jasmim"); await toca(/Comida e bebida/); foto("criar-preenchido");
+    expect(defeitos()).toEqual([]);
+    await toca("Ver meus logos"); expect(nav.push).toHaveBeenCalledWith("/propostas"); expect(local.get("brief")).toMatchObject({ name: "Doce Jasmim", purpose: "comida" });
+  });
+  it("sem nome avisa e leva ao campo", async () => { await abrir(<Tela><Criar /></Tela>, "/criar"); await toca("Ver meus logos"); expect(nav.push).not.toHaveBeenCalled(); expect(document.activeElement?.tagName).toBe("INPUT"); expect(document.activeElement?.getAttribute("aria-invalid")).toBe("true"); });
+  it("a entrevista inteira, respondendo tudo", async () => {
+    await abrir(<Tela><Entrevista /></Tela>, "/entrevista");
+    await digita(/./, "faço brigadeiro em casa"); let n = 0;
+    foto("entrevista-1");
+    while (!nav.push.mock.calls.some(([u]) => u === "/propostas")) {
+      expect(++n, texto().slice(0, 400)).toBeLessThan(25); expect(defeitos(), texto().slice(0, 200)).toEqual([]);
+      if (n === 4) foto("entrevista-4");
+      const campo = document.querySelector<HTMLInputElement>("main input[type=text], main input:not([type]), main textarea");
+      if (campo && !campo.value && /nome/i.test(document.querySelector("h1")!.textContent!)) await digita(new RegExp("."), "Doce Afeto");
+      const forte = [...document.querySelectorAll<HTMLElement>("main .bt.forte")].at(-1), opcao = document.querySelector<HTMLElement>("main .opcao, main .chip[aria-pressed=false]");
+      if (opcao && !(campo && campo.value)) await toca(opcao);
+      if (forte?.isConnected) await toca(forte);
+      await espera(30);
+    }
+    expect(local.get("brief")?.name).toBe("Doce Afeto");
+  }, 30_000);
+  it("guardar dois logos e abrir a votação", async () => {
+    local.set("brief", brief); await abrir(<Tela><Propostas /></Tela>, "/propostas"); foto("propostas");
+    expect(document.querySelectorAll(".prop")).toHaveLength(12);
+    await toca("Guardar logo 1 para comparar"); expect(texto()).toContain("Guarde mais um"); await toca("Guardar logo 3 para comparar"); await toca("Ver os 2"); expect(document.querySelectorAll(".prop")).toHaveLength(2); await toca("Ver todos"); foto("propostas-guardadas");
+    expect(defeitos()).toEqual([]);
+    await toca("Perguntar para amigos"); await ate(() => nav.push.mock.calls.length);
+    const url = nav.push.mock.calls[0][0] as string; expect(url).toMatch(/^\/v\/.+/); expect(Object.keys(local.get("votacoes")!)).toEqual([url.slice(3)]);
+    await abrir(<Tela><Propostas /></Tela>, "/propostas"); expect(acha("Ver votação").getAttribute("href")).toBe(url); expect(defeitos()).toEqual([]); nav.push.mockClear(); await toca("Perguntar para amigos"); expect(nav.push).toHaveBeenCalledWith(url);
+  });
+});
+describe("nada do que a pessoa fez se perde nem se mistura", () => {
+  it("logo novo começa vazio; mudar o logo traz o que já foi escrito", async () => {
+    local.set("brief", { ...brief, colors: ["azul"] });
+    await abrir(<Tela><Criar /></Tela>, "/criar"); expect((acha(/^Nome/) as HTMLInputElement).value).toBe(""); expect(document.querySelector("details")!.open).toBe(false);
+    await abrir(<Tela><Criar /></Tela>, "/criar?mudar=1"); expect((acha(/^Nome/) as HTMLInputElement).value).toBe("Doce Jasmim"); expect(document.querySelector("details")!.open).toBe(true); expect(document.querySelector("h1")!.textContent).toBe("Mudar nome ou estilo"); expect(defeitos()).toEqual([]);
+    await toca("Ver meus logos"); expect(local.get("brief")).toMatchObject({ name: "Doce Jasmim", tagline: "Bolos de festa", colors: ["azul"] });
+  });
+  it("\"Me ajude a decidir\" leva o nome e o uso já escolhidos", async () => {
+    local.set("answers", { name: "Logo Antigo" }); await abrir(<Tela><Criar /></Tela>, "/criar"); await digita(/^Nome/, "Lua Nova"); await toca(/Comida e bebida/); await toca("Me ajude a decidir");
+    expect(local.get("answers")).toEqual({ name: "Lua Nova", purpose: "comida" });
+    await abrir(<Tela><Criar /></Tela>, "/criar"); await toca("Me ajude a decidir"); expect(local.get("answers"), "vazio, a entrevista pela metade continua").toEqual({ name: "Lua Nova", purpose: "comida" });
+    await digita(/^Nome/, "🎂🎂"); await toca(/Comida e bebida/); await toca(/^Quero escolher/); await digita(/^Frase/, "Doces da vó"); await toca("Azul"); await toca("Me ajude a decidir"); expect(local.get("answers")).toEqual({ purpose: "comida", tagline: "Doces da vó", colors: ["azul"] });
+    expect(history.state.criar).toMatchObject({ picked: true, b: { tagline: "Doces da vó" } });
+  });
+  it("entrevista terminada recomeça do zero, a não ser que a pessoa peça para mudar", async () => {
+    const pronta = { about: "x", purpose: "comida", name: "Lua Nova", tagline: "", feel: [], duels: [1, 2, 3, 4, 5, 6].map(() => ({ a: "moderno", b: "classico", pick: "a" })), tie: "tanto-faz", bother: "nao-sei", symbol: "icone", colors: ["azul"] };
+    localStorage.setItem("bf.answers", JSON.stringify(pronta)); await abrir(<Tela><Entrevista /></Tela>, "/entrevista"); expect(texto()).toContain("Conte do seu jeito");
+    await fechar(); localStorage.setItem("bf.answers", JSON.stringify(pronta)); await abrir(<Tela><Entrevista /></Tela>, "/entrevista?mudar=1"); expect(document.querySelector("h1")!.textContent).toBe("Alguma cor em mente?");
+    expect(acha("Azul").getAttribute("aria-pressed")).toBe("true"); expect(defeitos()).toEqual([]);
+    await toca("Mudar Comida e bebida"); await toca(/^Comida e bebida/); expect(nav.push).toHaveBeenCalledWith("/propostas"); expect(local.get("answers")!.duels).toHaveLength(6); expect(local.get("brief")!.colors).toEqual(["azul"]);
+  });
+  describe("mudar uma resposta de uma entrevista terminada", () => {
+    const pronta = { about: "x", purpose: "comida", name: "Lua Nova", tagline: "", feel: ["calma"], duels: [1, 2, 3, 4, 5, 6].map(() => ({ a: "moderno", b: "classico", pick: "a" })), tie: "tanto-faz", bother: "nao-sei", symbol: "icone", colors: ["azul"] };
+    const mudar = async (estado: unknown = null) => { if (!estado) localStorage.setItem("bf.answers", JSON.stringify(pronta)); await abrir(<Tela><Entrevista /></Tela>, "/entrevista?mudar=1", estado); };
+    const marcada = (n: string) => acha(n).getAttribute("aria-pressed");
+    it("voltar das opções traz a escolha nova, e a próxima mudança parte dela", async () => {
+      await mudar(); await toca("Azul"); await toca("Verde"); await toca("Ver meus logos"); expect(local.get("brief")!.colors).toEqual(["verde"]);
+      await mudar(history.state); expect([marcada("Azul"), marcada("Verde")]).toEqual(["false", "true"]); expect(local.get("answers")!.colors).toEqual(["verde"]); expect(defeitos()).toEqual([]);
+      await toca("Mudar Lua Nova"); expect((acha(/^Escreva como/) as HTMLInputElement).value).toBe("Lua Nova"); await digita(/^Escreva como/, "Lua Cheia"); await toca("Usar este nome"); expect(local.get("brief")).toMatchObject({ name: "Lua Cheia", colors: ["verde"] });
+      await mudar(history.state); expect((acha(/^Escreva como/) as HTMLInputElement).value).toBe("Lua Cheia");
+    });
+    it("passar por uma tela antiga no voltar não desfaz a resposta nova", async () => {
+      await mudar(); const primeira = history.state; await toca(/^Mudar Calma/); await toca(/^Calma/); await toca(/^Alegria/); await toca("Continuar"); expect(local.get("answers")!.feel).toEqual(["alegria"]);
+      await mudar(primeira); expect(local.get("answers")!.feel).toEqual(["alegria"]);
+    });
+    it("o que já estava marcado vai junto quando a pessoa toca em outra resposta", async () => {
+      await mudar(); await toca("Azul"); await toca("Verde"); await toca("Mudar Lua Nova"); await digita(/^Escreva como/, "Lua Cheia"); await toca("Mudar Verde"); await toca("Ver meus logos");
+      expect(nav.push).toHaveBeenCalledWith("/propostas"); expect(local.get("brief")).toMatchObject({ name: "Lua Cheia", colors: ["verde"] });
+    });
+  });
+  it("o que foi escolhido em Criar vale mais do que a leitura da frase", async () => {
+    rotas["/api/entender"] = () => ({ status: 200, data: { about: "y", purpose: "loja", name: "Outro", tagline: "outra frase", feel: ["calma"], colors: ["rosa"], icons: ["flower"] } });
+    local.set("answers", { tagline: "Doces da vó", feel: ["sofisticacao"], colors: ["azul"] }); await abrir(<Tela><Entrevista /></Tela>, "/entrevista"); await digita(/Uma frase/, "vendo rosas"); await toca("Continuar"); delete rotas["/api/entender"];
+    expect(local.get("answers")).toEqual({ about: "vendo rosas", purpose: "loja", name: "Outro", tagline: "Doces da vó", feel: ["sofisticacao"], colors: ["azul"], icons: ["flower"] });
+  });
+  it("começar de novo começa vazio", async () => {
+    rotas["/api/entender"] = () => ({ status: 200, data: { about: "bolo", purpose: "comida", name: "Lua Nova" } }); await abrir(<Tela><Entrevista /></Tela>, "/entrevista"); await digita(/Uma frase/, "faço bolo, chama Lua Nova"); await toca("Continuar"); await toca("Começar de novo"); delete rotas["/api/entender"];
+    expect((acha(/Uma frase/) as HTMLTextAreaElement).value).toBe(""); expect(local.get("answers")).toEqual({});
+  });
+  it("mudou o nome no editor e escolheu outra opção: o logo ajustado aparece nas opções", async () => {
+    const [a, b] = propose(brief, 2); local.set("brief", brief); abrirNoEditor(a); local.set("draft", { ...a, name: "Ateliê da Ana" }); abrirNoEditor(b);
+    await abrir(<Tela><Propostas /></Tela>, "/propostas"); expect(texto()).toContain("Guardados de outros nomes (1)"); expect(document.querySelector(".guardados")).toBeNull(); expect(defeitos()).toEqual([]); foto("propostas-outros");
+    await toca(/^Abrir Ateliê da Ana/); expect(local.get("draft")!.name).toBe("Ateliê da Ana");
+    local.set("brief", null); await abrir(<Tela><Propostas /></Tela>, "/propostas"); expect(defeitos()).toEqual([]); await toca(/^Tirar Ateliê/); await espera(60); expect(local.get("favs")).toEqual([]); expect(document.activeElement?.tagName).toBe("H1");
+  });
+  it("tocar no que já foi dito abre essa pergunta, preenchida, e o texto digitado continua lá", async () => {
+    local.set("answers", { name: "Lua Nova" }); await abrir(<Tela><Entrevista /></Tela>, "/entrevista"); await digita(/Uma frase/, "faço brigadeiro");
+    await toca("Mudar Lua Nova"); expect(document.querySelector("h1")!.textContent).toBe("Qual nome vai no logo?"); expect((acha(/^Escreva como/) as HTMLInputElement).value).toBe("Lua Nova");
+    await toca("Ainda não tenho nome"); await digita(/^Escreva como/, "Lua Cheia"); await toca("Usar este nome"); expect((acha(/Uma frase/) as HTMLTextAreaElement).value).toBe("faço brigadeiro"); expect(local.get("answers")!.name).toBe("Lua Cheia");
+  });
+  it("resposta atrasada da leitura não desfaz o que veio depois, e o nome escrito vale mais", async () => {
+    let solta = () => {}; const nasce = (r: unknown) => { rotas["/api/entender"] = () => new Promise((ok) => { solta = () => ok({ status: 200, data: r }); }); };
+    nasce({ name: "Outro", purpose: "pet" }); local.set("answers", { name: "Lua Nova" }); await abrir(<Tela><Entrevista /></Tela>, "/entrevista");
+    await digita(/Uma frase/, "um texto"); await toca("Continuar"); await toca("Pular e só responder perguntas"); const antes = local.get("answers"); solta(); await espera(40); expect(local.get("answers")).toEqual(antes);
+    await fechar(); history.replaceState(null, "", "/"); local.set("answers", { name: "Lua Nova" }); await abrir(<Tela><Entrevista /></Tela>, "/entrevista"); await digita(/Uma frase/, "um texto"); await toca("Continuar"); solta(); await espera(40); expect(local.get("answers")).toMatchObject({ name: "Lua Nova", purpose: "pet" });
+    delete rotas["/api/entender"];
+  });
+  it("guardados de outro logo continuam guardados, e o foco não some", async () => {
+    const outro = propose({ ...brief, name: "Barba Boa" }, 1)[0]; local.set("favs", [outro]); local.set("brief", brief); await abrir(<Tela><Propostas /></Tela>, "/propostas");
+    await toca("Guardar logo 1 para comparar"); await toca("Guardar logo 3 para comparar"); expect(local.get("favs")).toHaveLength(3); expect(local.get("favs")![0].name).toBe("Barba Boa");
+    await toca("Ver os 2"); await toca(document.getElementById("fav-1")!); await espera(60); expect(document.activeElement?.id).toBe("fav-0"); await toca(document.getElementById("fav-0")!); await espera(60); expect(document.activeElement?.tagName).toBe("H1"); expect(local.get("favs")).toEqual([outro]);
+  });
+  it("escolher outro logo guarda o que já tinha sido ajustado", () => {
+    const [a, b] = propose(brief, 2); expect(abrirNoEditor(a)).toBe("/editor"); expect(abrirNoEditor(b)).toBe("/editor"); expect(local.get("favs")).toBeNull();
+    const meu = { ...b, tracking: 0.11 }; local.set("draft", meu); expect(abrirNoEditor(a)).toBe("/editor?guardei=1"); expect(local.get("favs")).toEqual([meu]); expect(local.get("draft")).toEqual(a);
+  });
+  it("sem espaço no aparelho o app segue pela memória", () => {
+    const cheio = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("cheio"); });
+    try { local.set("brief", brief); expect(local.get("brief")).toEqual(brief); } finally { cheio.mockRestore(); }
+    local.set("brief", null); expect(local.get("brief")).toBeNull();
+  });
+  it("sem internet, baixar avisa em português", async () => { const f = vi.spyOn(globalThis, "fetch").mockRejectedValue(new TypeError("Failed to fetch")); try { await expect(download("/x", "x.png")).rejects.toThrow("Sem conexão"); } finally { f.mockRestore(); } });
+});
+describe("votação", () => {
+  const specs = propose(brief, 3);
+  it("amigo vota, troca o voto e só então vê o placar", async () => {
+    const { id } = await abrirVotacao(specs); await votar(id, "outro-aparelho-qualquer", 0);
+    await abrir(<Tela>{await Votacao({ params: Promise.resolve({ id }) })}</Tela>, `/v/${id}`); foto("votacao");
+    expect(defeitos()).toEqual([]); expect(texto()).not.toContain("1 voto");
+    await toca(/^Votar no logo 2/); await ate(() => texto().includes("Voto no logo 2 contado")); expect((await verVotacao(id)).votos).toEqual([1, 1, 0]);
+    await toca(/^Votar no logo 1/); await ate(() => texto().includes("Voto no logo 1 contado")); expect((await verVotacao(id)).votos).toEqual([2, 0, 0]); foto("votacao-votada");
+    expect(acha(/^Votar no logo 1/).getAttribute("aria-pressed")).toBe("true"); expect(defeitos()).toEqual([]);
+  });
+  it("quem criou vê os votos, escolhe e apaga", async () => {
+    const { id, chave } = await abrirVotacao(specs); await votar(id, "outro-aparelho-qualquer", 1); local.set("votacoes", { [id]: chave }); local.set("abertas", [{ id, nome: brief.name, logos: specs, ate: Date.now() + 9e9 }]);
+    const tela = async () => abrir(<Tela>{await Votacao({ params: Promise.resolve({ id }) })}</Tela>, `/v/${id}`);
+    await tela(); foto("votacao-dono"); expect(texto()).toContain("1 voto, na frente"); expect(defeitos()).toEqual([]);
+    expect(decodeURIComponent(acha("Enviar no WhatsApp").getAttribute("href")!)).toContain(`/v/${id}`);
+    await toca(/^Escolher logo 2/); expect(nav.push).toHaveBeenCalledWith("/editor"); expect(local.get("draft")).toEqual(specs[1]);
+    await toca("Apagar votação"); expect(document.activeElement?.textContent).toBe("Manter votação"); await toca("Apagar votação"); await ate(() => nav.replace.mock.calls.length); expect(local.get("abertas")).toEqual([]);
+    await tela(); expect(texto()).toContain("Esta votação terminou"); expect(defeitos()).toEqual([]);
+  });
+});
+describe("editor", () => {
+  const abre = async (s: LogoSpec = propose(brief, 1)[0]) => { local.set("draft", s); await abrir(<Tela><Editor /></Tela>, "/editor"); };
+  it("todas as abas e prévias, sem defeito", async () => {
+    await abre();
+    for (const aba of ["Rápido", "Nome", "Símbolo", "Cores", "Letra", "Formato"]) { await toca(acha(aba, "[role=tab]")); await ate(() => !document.querySelector(".logo.vazio")); expect(defeitos(), aba).toEqual([]); foto(`editor-${aba.normalize("NFD").replace(/[^a-z]/gi, "").toLowerCase()}`); }
+    for (const v of ["Na prática", "Teste"]) { await toca(v); await ate(() => !document.querySelector(".logo.vazio")); expect(defeitos(), v).toEqual([]); foto(v === "Teste" ? "editor-teste" : "editor-usos"); }
+  }, 20_000);
+  it("muda, desfaz e refaz, e conta em voz alta", async () => {
+    await abre(); const antes = local.get("draft")!;
+    await toca("Outra letra"); expect(local.get("draft")!.font).not.toBe(antes.font); expect(document.querySelector("p.sr[role=status]")!.textContent).toMatch(/^Outra letra: /);
+    await toca("Desfazer"); expect(local.get("draft")).toEqual(antes); expect(document.querySelector("p.sr[role=status]")!.textContent).toMatch(/^Desfeito/);
+    await toca("Refazer"); expect(local.get("draft")!.font).not.toBe(antes.font); expect(document.activeElement?.id).toBe("desfazer");
+    for (const b of ["Outras cores", "Outro símbolo", "Outro formato"]) { const x = JSON.stringify(local.get("draft")); await toca(b); expect(JSON.stringify(local.get("draft")), b).not.toBe(x); }
+  });
+  it("as abas andam com as setas", async () => { await abre(); acha("Rápido", "[role=tab]").focus(); await tecla("ArrowRight"); expect(document.activeElement?.textContent).toBe("Nome"); await tecla("End"); expect(document.activeElement?.textContent).toBe("Formato"); await tecla("ArrowRight"); expect(document.activeElement?.textContent).toBe("Rápido"); });
+  it("o teste acha o defeito e o botão conserta", async () => {
+    await abre({ ...propose(brief, 1)[0], layout: "stacked", colors: { primary: "#f6f1c0", accent: "#ffffff", text: "#eeeeee", bg: "#ffffff" } });
+    await toca("Teste"); expect(texto()).toContain("O nome e a cor principal somem neste fundo."); foto("editor-teste-defeito");
+    await toca(acha("Corrigir cores", ".testes button")); expect(texto()).toContain("O nome e o símbolo têm contraste"); expect(document.activeElement?.id).toBe("teste-t");
+  });
+  it("iniciais entram num passo só e voltam num passo só", async () => { await abre({ ...propose(brief, 1)[0], layout: "wordmark", mark: { type: "none" }, shape: "none" }); const antes = local.get("draft"); await toca(acha("Símbolo", "[role=tab]")); await toca(/^Iniciais/); expect(local.get("draft")).toMatchObject({ mark: { type: "monogram" }, layout: "horizontal" }); expect(local.get("draft")!.shape).not.toBe("none"); await toca("Desfazer"); expect(local.get("draft")).toEqual(antes); });
+  it("baixar mostra preço e o que falta, sem conta leva ao login", async () => {
+    await abre({ ...propose(brief, 1)[0], tagline: "" }); await toca("Baixar"); foto("editor-baixar"); expect(texto()).toContain("19,90");
+    await toca("Comprar Logo"); expect(nav.push.mock.calls[0][0]).toMatch(/^\/entrar\?volta=/);
+  });
+  describe("com conta", () => {
+    const base = propose(brief, 1)[0]; let noServidor: LogoSpec, estado = 200, criados = 0, puts = 0;
+    beforeEach(() => {
+      noServidor = base; estado = 200; criados = 0; puts = 0;
+      rotas["/api/eu"] = () => ({ status: 200, data: { user: { email: "ana@teste.test", name: "", pro: false } } });
+      rotas["/api/projetos"] = async (_u, m, b) => { if (m === "POST") { criados++; noServidor = b as LogoSpec; await new Promise((r) => setTimeout(r, 20)); } return { status: 200, data: { id: "p1" } }; };
+      rotas["/api/projetos/p1"] = (_u, m, b) => { if (m === "PUT") { puts++; if (estado !== 200) return { status: estado, data: { error: "Entre na sua conta." } }; noServidor = b as LogoSpec; } return { status: 200, data: { spec: noServidor, tier: "gratis", brand: null } }; };
+    });
+    const abre1 = () => abrir(<Tela><Editor /></Tela>, "/editor?p=p1");
+    it("salva sozinho, e sair antes da pausa também salva", async () => { await abre1(); await toca("Outra letra"); expect(texto()).toContain("Salvando…"); await fechar(); await ate(() => puts); await espera(30); expect(noServidor.font).not.toBe(base.font); expect(local.get("pendentes")).toBeNull(); });
+    it("sessão terminada: avisa, oferece entrar, e a mudança volta com Desfazer à mão", async () => {
+      await abre1(); estado = 401; await toca("Outra letra"); await ate(() => texto().includes("Entrar de novo")); expect(acha("Entrar de novo").getAttribute("href")).toBe("/entrar?volta=%2Feditor%3Fp%3Dp1"); expect(defeitos()).toEqual([]); foto("editor-sessao");
+      await fechar(); await espera(20); estado = 200; await abre1(); expect(texto()).toContain("Trouxemos de volta"); await ate(() => noServidor.font !== base.font); await toca("Desfazer"); await ate(() => noServidor.font === base.font);
+    });
+    it("a internet caiu e voltou: salva sozinho", async () => { await abre1(); estado = 503; await toca("Outra letra"); await ate(() => texto().includes("Ainda não salvou")); estado = 200; await act(async () => { dispatchEvent(new Event("online")); }); await ate(() => texto().includes("Salvo na conta")); expect(noServidor.font).not.toBe(base.font); });
+    it("quem entrou para guardar volta com o logo guardado, uma vez só", async () => {
+      local.set("draft", base); await abrir(<Tela><Editor /></Tela>, "/editor?guardar=1"); await ate(() => texto().includes("Salvo em Meus logos")); expect(criados).toBe(1); expect(local.get("draft")).toBeNull(); expect(location.search).toBe("?p=p1");
+    });
+    it("uma falha isolada ao conferir a conta não manda quem já entrou para o login", async () => { rotas["/api/eu"] = () => ({ status: 503, data: {} }); local.set("draft", base); await abrir(<Tela><Editor /></Tela>, "/editor?guardar=1"); await ate(() => texto().includes("Salvo em Meus logos")); expect(criados).toBe(1); expect(nav.push).not.toHaveBeenCalled(); });
+    it("o foco só vai para Desfazer se estava no botão que sumiu", async () => {
+      const criar = rotas["/api/projetos"]; rotas["/api/projetos"] = async (...x) => { await new Promise((r) => setTimeout(r, 150)); return criar(...x); };
+      local.set("draft", base); await abrir(<Tela><Editor /></Tela>, "/editor?guardar=1"); await toca("Nome"); const campo = document.getElementById("e-n") as HTMLInputElement; await act(async () => campo.focus()); await ate(() => texto().includes("Salvo em Meus logos")); expect(document.activeElement?.id).toBe("e-n");
+      local.set("draft", base); await abrir(<Tela><Editor /></Tela>, "/editor"); await toca(/^Guardar/); await ate(() => texto().includes("Salvo em Meus logos")); expect(document.activeElement?.id).toBe("desfazer");
+    });
+    it("sem conta e com internet lenta, quem já saiu do editor não é levado ao login", async () => {
+      let solta = () => {}; rotas["/api/projetos"] = () => new Promise((ok) => { solta = () => ok({ status: 401, data: { error: "Entre na sua conta." } }); });
+      local.set("draft", base); await abrir(<Tela><Editor /></Tela>, "/editor"); await toca(/^Guardar/); await fechar(); solta(); await espera(40); expect(nav.push).not.toHaveBeenCalled(); expect(local.get("draft")).toEqual(base);
+    });
+    it("mudança não salva de um logo não some ao mexer em outro", async () => {
+      const contas: Record<string, LogoSpec> = { p1: base, p2: { ...base, name: "Barba Boa" } }; let cai = true;
+      for (const k of ["p1", "p2"]) rotas[`/api/projetos/${k}`] = (_u, m, b) => { if (m === "PUT") { if (cai) return { status: 503, data: {} }; contas[k] = b as LogoSpec; } return { status: 200, data: { spec: contas[k], tier: "gratis", brand: null } }; };
+      await abre1(); await toca("Outra letra"); await ate(() => texto().includes("Ainda não salvou")); await fechar(); await espera(30); cai = false;
+      await abrir(<Tela><Editor /></Tela>, "/editor?p=p2"); await toca("Outra letra"); await ate(() => texto().includes("Salvo na conta")); expect(Object.keys(local.get("pendentes")!)).toEqual(["p1"]);
+      await abre1(); expect(texto()).toContain("Trouxemos de volta"); await ate(() => contas.p1.font !== base.font); await ate(() => !local.get("pendentes"));
+    });
+    it("sair logo depois de Guardar não perde a última mudança nem mexe no logo seguinte", async () => {
+      local.set("draft", base); await abrir(<Tela><Editor /></Tela>, "/editor"); await act(async () => { acha(/^Guardar/).click(); }); await act(async () => { acha("Outra letra").click(); }); await fechar(); history.replaceState(null, "", "/propostas");
+      await ate(() => puts); await espera(40); expect(noServidor.font).not.toBe(base.font); expect(local.get("draft")).toBeNull(); expect(location.pathname).toBe("/propostas");
+      const [, outro] = propose(brief, 2); criados = 0; local.set("draft", base); await abrir(<Tela><Editor /></Tela>, "/editor"); await act(async () => { acha(/^Guardar/).click(); }); await fechar(); local.set("draft", outro); await ate(() => criados); await espera(60); expect(local.get("draft")).toEqual(outro);
+    });
+    it("internet lenta: a gravação antiga nunca chega depois da nova", async () => {
+      const lento = [300, 0]; rotas["/api/projetos/p1"] = async (_u, m, b) => { if (m === "PUT") { await new Promise((r) => setTimeout(r, lento.shift() ?? 0)); puts++; noServidor = b as LogoSpec; } return { status: 200, data: { spec: noServidor, tier: "gratis", brand: null } }; };
+      await abre1(); await toca("Outra letra"); await fechar(); await abre1(); await toca("Outro formato"); await ate(() => texto().includes("Salvo na conta")); await espera(350);
+      expect(puts).toBe(2); expect(noServidor.layout).not.toBe(base.layout); expect(noServidor.font).not.toBe(base.font); expect(local.get("pendentes")).toBeNull();
+    });
+    it("dois toques em Guardar criam um logo só", async () => { local.set("draft", base); await abrir(<Tela><Editor /></Tela>, "/editor"); const b = acha(/^Guardar/); await act(async () => { b.click(); b.click(); }); await ate(() => texto().includes("Salvo em Meus logos")); expect(criados).toBe(1); });
+  });
+});

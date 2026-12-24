@@ -3,10 +3,11 @@ import { memo, useMemo } from "react";
 import { renderApp, type AppKind } from "@/engine/apps";
 import { toSvg } from "@/engine/geom";
 import { renderLogo, renderSymbol, TAG_FONT, type Variant } from "@/engine/logo";
+import { descreve } from "@/engine/descreve";
 import type { LogoSpec } from "@/engine/types";
 import { useKit } from "@/lib/client";
 
-const label = (s: LogoSpec) => ` role="img" aria-label="Logo ${s.name.replace(/[&<>"]/g, " ")}"`;
+const label = (s: LogoSpec) => ` role="img" aria-label="${`Logo ${s.name}: ${descreve(s)}`.replace(/[&<>"]/g, " ")}"`;
 /** O SVG vem do motor, que só emite curvas e cores validadas; o nome entra como desenho, nunca como texto. */
 export const Logo = memo(function Logo({ spec, variant, decor }: { spec: LogoSpec; variant?: Variant; decor?: boolean }) {
   const kit = useKit([spec.font, TAG_FONT[spec.style]]);

@@ -1,11 +1,17 @@
 import svgpath from "svgpath";
 import type { Kit } from "./kit";
-import type { LogoSpec } from "./types";
+import type { LogoSpec, StyleId } from "./types";
 import { contrast, hexToOklch, isDark, luminance, oklch } from "./color";
-import { circle, fitInto, poly, rect, regular, ring, rotateItems, scallop, softPoly, type Item } from "./geom";
+import { boxOf, circle, fitInto, poly, rect, regular, ring, rotateItems, scallop, softPoly, type Item } from "./geom";
 import { limpa, textItems } from "./text";
 
 export type Paint = { a: string; b: string; on: string; bIn: string; mono?: boolean; dark?: boolean };
+
+/** Letra da frase e de apoio, por estilo. */
+export const TAG_FONT: Record<StyleId, string> = {
+  limpo: "outfit", classico: "josefin-sans", elegante: "josefin-sans", divertido: "quicksand",
+  marcante: "outfit", artesanal: "josefin-sans", tech: "space-grotesk",
+};
 
 export function rng(seed: number) {
   let s = (seed * 2654435761) >>> 0 || 1;
@@ -103,7 +109,7 @@ export function geo(kind: Geo, seed: number, a: string, b: string): Item[] {
       const n = 12;
       for (let i = 0; i < n; i++) {
         const [x, y] = pt(50, 50, 40, (360 / n) * i - 90);
-        items.push((i % turns === 0 ? B : A)(circle(x, y, 3.2 + (i / (n - 1)) * 6)));
+        items.push((i % turns === 0 ? B : A)(circle(x, y, i % 2 ? 5 : 8.4)));
       }
       items.push(A(circle(50, 50, 13)));
       return items;
@@ -137,19 +143,25 @@ const SHAPE_PATH: Record<LogoSpec["shape"], { d: string; k: number; cy: number }
   none: { d: "", k: 1, cy: 50 },
   circle: { d: circle(50, 50, 50), k: 0.58, cy: 50 },
   squircle: { d: rect(0, 0, 100, 100, 26), k: 0.62, cy: 50 },
-  shield: { d: "M50 0C62 8 78 12 94 12V50C94 76 74 92 50 100C26 92 6 76 6 50V12C22 12 38 8 50 0Z", k: 0.54, cy: 48 },
-  hexagon: { d: softPoly([-90, -30, 30, 90, 150, 210].map((d) => pt(50, 50, 53, d)), 0.14), k: 0.54, cy: 50 },
+  shield: { d: "M50 0C62 8 78 12 94 12V50C94 76 74 92 50 100C26 92 6 76 6 50V12C22 12 38 8 50 0Z", k: 0.6, cy: 48 },
+  hexagon: { d: softPoly([-90, -30, 30, 90, 150, 210].map((d) => pt(50, 50, 53, d)), 0.14), k: 0.6, cy: 50 },
   ring: { d: ring(50, 50, 50, 5.5), k: 0.56, cy: 50 },
-  scallop: { d: scallop(50, 50, 48, 14), k: 0.56, cy: 50 },
-  arch: { d: "M10 100V40A40 40 0 0 1 90 40V100Z", k: 0.54, cy: 54 },
+  scallop: { d: scallop(50, 50, 48, 14), k: 0.6, cy: 50 },
+  arch: { d: "M10 100V40A40 40 0 0 1 90 40V100Z", k: 0.58, cy: 54 },
 };
 export const solid = (s: LogoSpec["shape"]) => s !== "none" && s !== "ring";
 
+const LIGA = new Set(["de", "da", "do", "das", "dos", "e", "o", "a", "&"]);
+const GENERICA = new Set("os as com para studio estúdio estudio salão salao espaço espaco ateliê atelie atelier loja clínica clinica restaurante pet shop petshop dr dra doutor doutora barbearia pizzaria padaria confeitaria doceria lanchonete bar café oficina escola curso igreja comunidade ministério banda canal dj mc time associação instituto projeto grupo família casa".split(" "));
 export const initials = (name: string) => {
-  const skip = new Set(["de", "da", "do", "das", "dos", "e", "o", "a", "&"]);
-  const w = limpa(name).split(/[\s\-_.]+/).filter((x) => x && !skip.has(x.toLocaleLowerCase("pt-BR")));
-  return (([...(w[0] ?? name)][0] ?? "") + ([...(w[1] ?? "")][0] ?? "")).toLocaleUpperCase("pt-BR");
+  const todas = limpa(name).split(/[\s\-_.]+/).filter((x) => x && !LIGA.has(x.toLocaleLowerCase("pt-BR")));
+  // "Studio Aline Prado" é AP, não SA. A palavra genérica só sai quando sobram duas.
+  const proprias = todas.filter((x) => !GENERICA.has(x.toLocaleLowerCase("pt-BR"))), w = proprias.length >= 2 ? proprias : todas;
+  const duas = (([...(w[0] ?? name)][0] ?? "") + ([...(w[1] ?? "")][0] ?? "")).toLocaleUpperCase("pt-BR");
+  return duas === "CU" ? "C" : duas;
 };
+/** Uma letra só dentro de um anel vira ©, ® ou ℗ aos olhos de quem vê. */
+export const pareceRegistro = (letras: string, shape: LogoSpec["shape"]) => /^[CRP]$/i.test(letras.trim()) && (shape === "ring" || shape === "circle");
 
 /** Símbolo numa caixa de 100×100. */
 export function markItems(spec: LogoSpec, kit: Kit, p: Paint): Item[] {
@@ -162,6 +174,9 @@ export function markItems(spec: LogoSpec, kit: Kit, p: Paint): Item[] {
   if (mark.type === "monogram") {
     const letters = limpa(mark.text) || initials(spec.name);
     inner = textItems(kit, spec.font, letters, { size: 100, fill: main, tracking: -0.02 });
+    // Em letra muito larga, duas iniciais viram uma tira ilegível: usa a letra de apoio do estilo.
+    const b = boxOf(inner);
+    if (b.w / b.h > 2.1 && kit.fonts.has(TAG_FONT[spec.style])) inner = textItems(kit, TAG_FONT[spec.style], letters.toLocaleUpperCase("pt-BR"), { size: 100, fill: main, tracking: -0.03 });
   } else if (mark.type === "geo") inner = geo(mark.kind, mark.seed, main, second);
   else {
     const ic = kit.icons[mark.id] ?? kit.icons.star;
@@ -184,6 +199,8 @@ export function paintFor(c: LogoSpec["colors"], mono?: "black" | "white"): Paint
     return { a, on, b: a, bIn: on, mono: true };
   }
   const dark = "#16181d";
-  const on = contrast("#ffffff", c.primary) >= 2.6 ? "#ffffff" : [c.text, c.bg].find((x) => contrast(x, c.primary) >= 3) ?? dark;
+  const claro = contrast("#ffffff", c.primary);
+  // Em fundo escuro a cor é viva e o branco some nela: o próprio fundo escreve melhor.
+  const on = isDark(c.bg) && claro < 4.5 && contrast(c.bg, c.primary) > claro ? c.bg : claro >= 3 ? "#ffffff" : [c.text, c.bg].find((x) => contrast(x, c.primary) >= 3) ?? dark;
   return { dark: isDark(c.bg), a: c.primary, b: c.accent, on, bIn: contrast(c.accent, c.primary) >= 1.9 && contrast(c.accent, on) >= 1.25 ? c.accent : on };
 }

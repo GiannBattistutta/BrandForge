@@ -16,6 +16,17 @@ const conta = { email: `qa-${randomBytes(6).toString("hex")}@brandforge.test`, s
 let r;
 r = await call("/api/saude"); ok("saúde", r.status === 200, r.json);
 r = await call("/api/projetos"); ok("sem login: 401", r.status === 401, r.status);
+const v = { ...spec, layout: "horizontal", mark: { type: "monogram", text: "DA" }, shape: "circle" };
+r = await call("/api/votos", "POST", { opcoes: [spec] }); ok("votação com um logo só: 400", r.status === 400, r.json);
+r = await call("/api/votos", "POST", { opcoes: [spec, v] }); const vot = r.json ?? {}; ok("abre votação sem login", r.status < 300 && vot.id && vot.chave, r.json);
+r = await call(`/api/votos/${vot.id}`, "POST", { eleitor: "aparelho-de-teste-1", escolha: 0 }); ok("vota", r.status === 200 && r.json.votos[0] === 1, r.json);
+r = await call(`/api/votos/${vot.id}`, "POST", { eleitor: "aparelho-de-teste-1", escolha: 1 }); ok("trocar o voto não soma dois", r.status === 200 && r.json.votos.join() === "0,1", r.json);
+ok("a chave de quem criou não aparece", !r.buf.toString().includes(vot.chave));
+r = await call(`/v/${vot.id}`); ok("página da votação abre", r.status === 200 && r.buf.includes("Doce Afeto") && !r.buf.toString().includes(vot.chave), r.status);
+{ const img = r.buf.toString().match(/og:image" content="([^"]+)"/)?.[1]; r = img ? await call(new URL(img).pathname + new URL(img).search) : r; ok("imagem do link no WhatsApp", !!img && r.status === 200 && r.type === "image/png", [img, r.status, r.type]); }
+r = await call(`/api/votos/${vot.id}`, "DELETE", { chave: "x".repeat(20) }); ok("chave errada não apaga", r.status >= 400, r.status);
+r = await call(`/api/votos/${vot.id}`, "DELETE", { chave: vot.chave }); ok("quem criou apaga", r.status === 200, r.json);
+r = await call(`/api/votos/${vot.id}`); ok("votação apagada some", r.status === 404 || r.status === 410, r.status);
 r = await call("/api/auth/criar", "POST", { email: "ana", senha: "12345678" }); ok("e-mail ruim explica em português", r.status === 400 && /Confira o e-mail/.test(r.json.error), r.json);
 r = await call("/api/auth/criar", "POST", { email: conta.email, senha: "123" }); ok("senha curta explica em português", r.status === 400 && /8 caracteres/.test(r.json.error), r.json);
 r = await call("/api/auth/criar", "POST", conta); ok("cria conta", r.status === 200, r.json);

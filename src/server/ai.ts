@@ -6,12 +6,13 @@ import iconTags from "@/engine/icon-tags.json";
 import { FEELS, understand, type Answers } from "@/engine/interview";
 import { HUES, PURPOSES } from "@/engine/purposes";
 import { matchIcons } from "@/engine/search";
+import { limpa } from "@/engine/text";
 
 /** A IA só interpreta o que a pessoa escreveu. Quem desenha é o motor, com regras fixas. */
 const model = () => process.env.ANTHROPIC_MODEL || "claude-haiku-5-5";
 const ids = <T extends { id: string }>(xs: readonly T[]) => xs.map((x) => x.id) as [string, ...string[]];
 const Understood = z.object({
-  name: z.string().nullable().describe("Nome da marca, só se a pessoa escreveu. Nunca invente."),
+  name: z.string().nullable().describe("Nome da marca, só se a pessoa escreveu. Quem diz 'meu nome é Ana' está se apresentando: isso não é o nome da marca. Nunca invente."),
   tagline: z.string().nullable().describe("Complemento curto de até 5 palavras, só se estiver no texto."),
   purpose: z.enum(ids(PURPOSES)).nullable(),
   feel: z.array(z.enum(ids(FEELS))).describe("Até 2 sensações pedidas. Vazio se não ficou claro."),
@@ -34,8 +35,8 @@ export async function interpret(text: string): Promise<Answers & { via: "ia" | "
     const p = r.stop_reason === "end_turn" ? r.parsed_output : null;
     if (!p) return { ...base, via: "regras" };
     const icons = [...new Set(p.symbols.flatMap((s) => matchIcons(s, 1, true)))].filter((i) => i in iconTags).slice(0, 5);
-    // O nome precisa estar no texto: evita marca inventada.
-    const name = p.name && text.toLocaleLowerCase("pt-BR").includes(p.name.toLocaleLowerCase("pt-BR")) ? p.name.slice(0, 40) : base.name;
+    // O nome precisa estar no texto: evita marca inventada. Se a IA leu e não achou nome, a entrevista pergunta.
+    const name = p.name && limpa(p.name) && text.toLocaleLowerCase("pt-BR").includes(p.name.toLocaleLowerCase("pt-BR")) ? p.name.slice(0, 40) : p.name ? base.name : undefined;
     return {
       about: text, name, purpose: p.purpose ?? base.purpose, icons: icons.length ? icons : base.icons, symbol: base.symbol, via: "ia",
       ...(p.tagline ? { tagline: p.tagline.slice(0, 60) } : {}),

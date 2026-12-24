@@ -17,3 +17,13 @@ https://www.trustpilot.com/review/looka.com?page=4 , https://prod.bbb.org/ca/on/
 ## Pagamento
 Na Stripe Brasil, Pix serve para pagamento único; assinatura vai no cartão.
 https://docs.stripe.com/payments/pix?locale=pt-BR , https://support.stripe.com/questions/how-to-enable-pix-as-a-payment-method-in-brazil?locale=pt-BR
+
+## Diferencial (23/12/2026)
+O que se repete nas comparações de 2026: logo com cara de modelo pronto, preço confuso, arquivo de gráfica (SVG, PDF) só no pacote caro e nenhuma ferramenta garantindo originalidade.
+https://resources.rework.com/tools/ai-tools/best-ai-logo-generators-2026 , https://axis-intelligence.com/best-ai-logo-maker/ , https://dupple.com/learn/best-ai-logo-generators , https://iatracker.com.br/inteligencia-artificial-para-criar-logotipo-inovacao-no-design-grafico/
+
+Dois vazios que encontramos:
+- **Testar o logo.** Existem sites só para testar um logo pronto, separados do criador. Não achamos um criador que meça o logo e conserte na hora. https://logolab.app/ , https://wf-creative.com/en/tools/logo-tester/ , https://depthlogo.com/logo-checker
+- **Pedir opinião.** Enquete existe em concurso de designers. Na Wix está na lista de recursos pedidos pelos clientes. https://support.99designs.com/hc/en-us/articles/204109499-What-s-the-poll-tool-for , https://support.wix.com/en/article/wix-logo-request-feedback-tool-in-the-wix-logo-maker
+
+"Não achamos" não é "não existe": não escrever no site que somos os únicos. Tamanhos do bordado: https://www.printful.com/blog/how-to-design-a-logo-for-embroidery , https://www.customink.com/help_center/embroidery-design-tips
