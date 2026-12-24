@@ -7,6 +7,7 @@ import { Comparar } from "@/components/Comparar";
 import { Aplicacao, Logo, Marca } from "@/components/Logo";
 import { adjust } from "@/engine/adjust";
 import { APP_KINDS, APPS } from "@/engine/apps";
+import { ASSUNTOS } from "@/engine/assuntos";
 import { descreve, FORMAS, FORMATOS, nomeIcone } from "@/engine/descreve";
 import { avisoDeCor, corrigirCores, some } from "@/engine/teste";
 import { initials, pareceRegistro } from "@/engine/marks";
@@ -37,7 +38,7 @@ export default function Editor() {
   const [tab, setTab] = useState<(typeof TABS)[number][0]>("rapido"), [view, setView] = useState<"logo" | "usos" | "teste">("logo"), [open, setOpen] = useState(false);
   const [id, setId] = useState<string | null>(null), [tier, setTier] = useState<Tier>("gratis"), [brand, setBrand] = useState<string | null>(null);
   const [state, setState] = useState<"" | "salvando" | "salvo" | "falhou" | "recusou" | "saiu">(""), [load, setLoad] = useState<"" | "vazio" | string>(""), [toast, setToast] = useState(""), [compra, setCompra] = useState("");
-  const [more, setMore] = useState(false), [find, setFind] = useState(""), [ask, setAsk] = useState(""), [said, setSaid] = useState(""), [name, setName] = useState(""), [back, setBack] = useState(["/criar", "Novo logo"]);
+  const [assunto, setAssunto] = useState(""), [find, setFind] = useState(""), [ask, setAsk] = useState(""), [said, setSaid] = useState(""), [name, setName] = useState(""), [back, setBack] = useState(["/criar", "Novo logo"]);
   /** O que mudou, em palavras, para quem ouve a tela. `avisar` marca a próxima mudança como digna de anúncio. */
   const avisar = useRef(""), [fala, setFala] = useState("");
   /** O logo como era quando esta edição começou, para comparar com o de agora. */
@@ -163,7 +164,7 @@ export default function Editor() {
   });
 
   const near = useMemo(() => (spec ? [...new Set([...matchIcons(noSentido(pista(spec), spec.purpose), 6), ...(nicheOf(pista(spec), spec.purpose)?.icons ?? []), ...purpose(spec.purpose).icons])] : []), [spec?.purpose, spec?.tagline, spec?.name]); // eslint-disable-line react-hooks/exhaustive-deps
-  const icons = useMemo(() => { if (find.trim()) return matchIcons(find, 60, true); const all = Object.keys(iconTags); return [...near, ...all.filter((i) => !near.includes(i))].slice(0, 60); }, [find, near]);
+  const icons = useMemo(() => find.trim() ? matchIcons(find, 60, true) : assunto ? ASSUNTOS.find(([n]) => n === assunto)![1] : near.slice(0, 16), [find, near, assunto]);
   if (load) return <div className="larga cabeca"><div className="vazio-tela"><h1>{load === "vazio" ? "Nenhum logo aberto" : "Não abriu"}</h1><p>{load === "vazio" ? "Crie um novo ou abra um dos seus logos." : load}</p><div className="linha">{load === "vazio" ? <Link href="/criar" className="bt forte">Criar logo</Link> : <button className="bt forte" onClick={() => location.reload()}>Tentar de novo</button>}<Link href="/marcas" className="bt">Ver meus logos</Link></div></div></div>;
   if (!spec) return <div className="editor" aria-busy="true"><div className="palco"><span /><div className="tela logo vazio" /></div><div className="painel" /></div>;
 
@@ -244,8 +245,8 @@ export default function Editor() {
           <div className="chips"><button className="chip" aria-pressed={spec.mark.type === "monogram"} onClick={() => set({ mark: { type: "monogram", text: "" }, shape: formaInicial, ...(spec.layout === "wordmark" ? { layout: "horizontal" as const } : {}) })}>Iniciais {initials(spec.name)}</button><button className="chip" aria-pressed={spec.mark.type === "none"} onClick={() => set({ mark: { type: "none" }, ...(spec.layout === "horizontal" || spec.layout === "stacked" ? { layout: "wordmark" as const } : {}) })}>Sem símbolo</button></div>
           {spec.mark.type === "monogram" && <div className="campo"><label htmlFor="e-i">Letras (até 3)</label><input id="e-i" value={spec.mark.text} maxLength={3} placeholder={initials(spec.name)} onChange={(e) => set({ mark: { type: "monogram", text: e.target.value } }, "ini")} /></div>}
           <div className="campo"><label htmlFor="e-b">Buscar desenho</label><input id="e-b" type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Ex.: café, futebol, coração" /></div>
-          {icons.length ? <div className="minis">{(find.trim() || more ? icons : icons.slice(0, 16)).map((i, n) => <button key={i} id={`ic-${n}`} className="mostra" aria-label={nomeIcone(i)} title={nomeIcone(i)} aria-pressed={spec.mark.type === "icon" && spec.mark.id === i} onClick={() => upMark({ type: "icon", id: i, look: spec.mark.type === "icon" ? spec.mark.look : "fill" })}><Marca mark={{ type: "icon", id: i, look: "fill" }} /></button>)}</div> : <p className="suave">Nada com “{find}”. Tente uma palavra mais simples.</p>}
-          {!more && !find.trim() && <button type="button" className="bt mini" style={{ justifySelf: "start" }} onClick={() => { setMore(true); requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById("ic-16")?.focus())); }}>Ver mais desenhos</button>}
+          <div className="campo"><label htmlFor="e-as">Ou veja por assunto</label><select id="e-as" value={find.trim() ? "busca" : assunto} onChange={(e) => { setFind(""); setAssunto(e.target.value); }}>{find.trim() && <option value="busca" disabled>Resultado da busca</option>}<option value="">Os que combinam com este logo</option>{ASSUNTOS.map(([n]) => <option key={n}>{n}</option>)}</select></div>
+          {icons.length ? <div className="minis">{icons.map((i) => <button key={i} className="mostra" aria-label={nomeIcone(i)} title={nomeIcone(i)} aria-pressed={spec.mark.type === "icon" && spec.mark.id === i} onClick={() => upMark({ type: "icon", id: i, look: spec.mark.type === "icon" ? spec.mark.look : "fill" })}><Marca mark={{ type: "icon", id: i, look: "fill" }} /></button>)}</div> : <p className="suave">Nada com “{find}”. Tente uma palavra mais simples.</p>}
           {spec.mark.type !== "none" && spec.layout !== "wordmark" && <Faixa rotulo="Tamanho do símbolo" min={0.5} max={1.8} step={0.05} v={spec.markScale} on={(v) => set({ markScale: v }, "tam")} />}
           {spec.mark.type !== "none" && spec.layout !== "wordmark" && spec.layout !== "badge" && spec.layout !== "block" && <Escolha titulo="Forma em volta" op={SHAPES.map((s) => [s, S[s]] as const)} v={spec.shape} on={(v) => set({ shape: v })} />}
           {spec.mark.type === "icon" && spec.layout !== "wordmark" && <Escolha titulo="Como o desenho é pintado" op={[["fill", "Cheio"], ["line", "Contorno"], ["duo", "Duas cores"]]} v={spec.mark.look} on={(v) => spec.mark.type === "icon" && set({ mark: { ...spec.mark, look: v } })} />}

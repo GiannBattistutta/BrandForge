@@ -39,7 +39,7 @@ const RECUSA = new RegExp(`(?<![a-z0-9])(?:(?:nao|n|nem) (?:quero|queria|queremo
 /** Onde o logo vai ser usado não diz o ramo: "pra colocar na camiseta" não é loja de roupa. */
 const USO = /(?<![a-z])(?:pra|para|p|e|quero)? ?(?:colocar|botar|bota|por|usar|fazer|imprimir|estampar|bordar|mandar fazer|personalizar) (?:(?:n[oa]s?|em|o|a|os|as|um|uma|uns|umas|meu|minha|meus|minhas|nosso|nossa|de|do|da) )*(?:camisetas?|camisas?|uniformes?|adesivos?|banners?|canecas?|cart(?:ao|oes)(?: de visita)?|insta(?:gram)?|whats(?:app)?|zap|face(?:book)?|tiktok|youtube|carros?|motos?|fachadas?|placas?|embalage(?:m|ns)|sacolas?|sacolinhas?|convites?|perfil|status|bones?)(?![a-z])/g;
 /** Conversa e expressão que a busca entenderia ao pé da letra. O tamanho do texto não importa depois daqui. */
-const TROCA: [RegExp, string][] = [[/(?<![a-z])a gente(?![a-z])|(?<![a-z])as? pessoas?(?![a-z])/g, " "], [/cachorr(?:o|os)[ -]quentes?/g, "hot dog"], [/cama[s]? elasticas?|pula[ -]?pula/g, "brinquedo inflavel"], [/semi[ -]joias?/g, "semijoia"], [/pet ?ch?op|pet ?shop/g, "pet shop"], [/xaveir/g, "chaveir"], [/(?<![a-z])passar (?!roupa)/g, " "], [/(?<![a-z])pecas? (?:de|em) (?=barro|ceramica|argila|roupa|croche|madeira|decoracao|resina|tric)/g, " "], [/beija[ -]flor(?:es)?/g, "passarinho"], [/(?<![a-z])gas e agua/g, "agua e gas"]];
+const TROCA: [RegExp, string][] = [[/(?<![a-z])a gente(?![a-z])|(?<![a-z])as? pessoas?(?![a-z])/g, " "], [/cachorr(?:o|os)[ -]quentes?|hot[ -]dogs?|(?<![a-z])dogao(?![a-z])/g, "hotdog"], [/cama[s]? elasticas?|pula[ -]?pula/g, "brinquedo inflavel"], [/semi[ -]joias?/g, "semijoia"], [/pet ?ch?op|pet ?shop/g, "pet shop"], [/xaveir/g, "chaveir"], [/(?<![a-z])passar (?!roupa)/g, " "], [/(?<![a-z])pecas? (?:de|em) (?=barro|ceramica|argila|roupa|croche|madeira|decoracao|resina|tric)/g, " "], [/beija[ -]flor(?:es)?/g, "passarinho"], [/(?<![a-z])gas e agua/g, "agua e gas"]];
 /** Quando há outra pista, entrega é só o jeito de vender: delivery de açaí é açaí. */
 const ENTREGA = /(?<![a-z])(?:delivery|deliveri|entregas?|entregamos|entrego|motoboy)(?![a-z])/g;
 
@@ -49,9 +49,12 @@ const ROUPA = /(?<![a-z])(?:camisetas?|camisas?|uniformes?|canecas?|adesivos?|ba
 const BICHOS = /^(?:lea[o]|leo[a]|lobo|loba|coruja|urso|ursa|elefante|abelha|galo|galinha|tigre|cobra|dragao|fenix|unicornio|girafa|macaco|raposa|pantera|onca|tubarao|golfinho|baleia|tartaruga|sapo|porco|pavao|arara|tucano|flamingo|aguia|falcao|gaviao|safari|dinossauro|sereia|anjo|sorriso)$/;
 const liso = (s: string) => plain(s.replace(/\bfaç\S*/gi, " ")).replace(/[ \t]+/g, " ");
 /** Diminutivo que o acervo não conhece: "casinha", "folhinha", "robozinho". */
-const semInho = (w: string) => w.replace(/zinh[oa]s?$/, "").replace(/inh([oa])s?$/, "$1");
+/** "Porquinho" é porco, "foguinho" é fogo, "florzinha" é flor. */
+export const semInho = (w: string) => w.replace(/zinh[oa]s?$/, "").replace(/quinh([oa])s?$/, "c$1").replace(/guinh([oa])s?$/, "g$1").replace(/inh([oa])s?$/, "$1");
 /** Todos os desenhos marcados com a palavra. "Casa" conta aqui, embora a busca do ramo a ignore. */
 const PALAVRAS = Object.entries(tags as Record<string, string>).map(([id, t]) => [id, new Set(plain(t).split(/[^a-z0-9]+/).map(raiz))] as const);
+/** O nome de cada desenho. Quem pede "chave" quer a de porta antes da "chave-inglesa". */
+const NOME = Object.entries(tags as Record<string, string>).map(([id, t]) => [id, raiz(plain(t.split(" ")[0]))] as const);
 const desenhos = (w: string) => { for (const x of [raiz(w), raiz(semInho(w))]) { const a = [...new Set([...PALAVRAS.filter(([, t]) => t.has(x)).map(([id]) => id), ...matchIcons(x, 40)])]; if (a.length) return a; } return []; };
 
 /** Símbolo pedido com todas as letras: "quero um leão", "com uma coroa", "tema safari". */
@@ -89,8 +92,10 @@ export function lePedido(text: string): Pedido {
     // "Quero passar confiança" não pede pássaro: sem "um", "uma" ou "desenho de", só vale o nome exato do desenho.
     const claro = / (?:uma?|uns|umas|desenho|simbolo|icone|figura|tema) /.test(` ${m[0]}`); if (!claro && /[aei]r$/.test(w)) continue;
     // Só o que está na primeira palavra da lista de cada desenho é o próprio desenho: "coroa" é coroa; "festa" não é bolo.
-    const eu = [raiz(w), raiz(semInho(w))], x = PALAVRAS.filter(([id, ts]) => { const p = [...ts][0]; return eu.includes(p) && !semDesenho.has(id); }).map(([id]) => id);
-    if (x.length) quer.push(x[0]); else { const y = claro ? desenhos(w).filter((i) => !semDesenho.has(i)) : []; if (y.length) quer.push(y[0]); else if (BICHOS.test(semInho(w)) || BICHOS.test(w)) faltou ??= w; }
+    const eu = [raiz(w), raiz(semInho(w))], livres = NOME.filter(([id]) => !semDesenho.has(id)), x = [...livres.filter(([, p]) => eu.includes(p)), ...livres.filter(([, p]) => p.includes("-") && eu.includes(p.split("-")[0]))].map(([id]) => id);
+    // "Bola de basquete", "xícara de café", "chapéu de cowboy": vale o desenho que tem as duas palavras.
+    const par = w === (m[2] ?? m[1]) && t.slice(m.index + m[0].length).match(/^ (?:de|do|da) ([a-z]{3,})/), dois = par && par[1] ? desenhos(par[1]).find((i) => !semDesenho.has(i) && desenhos(w).includes(i)) : undefined;
+    if (dois) quer.push(dois); else if (x.length) quer.push(x[0]); else { const y = claro || BICHOS.test(semInho(w)) || BICHOS.test(w) ? desenhos(w).filter((i) => !semDesenho.has(i)) : []; if (y.length) quer.push(y[0]); else if (BICHOS.test(semInho(w)) || BICHOS.test(w)) faltou ??= w; }
   }
   // "Família Silva, camiseta pra viagem": a camiseta é onde vai o logo, não o ramo.
   const semRoupa = t.replace(ROUPA, " "), outro = semRoupa !== t && nicheOf(semRoupa);

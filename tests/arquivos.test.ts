@@ -61,6 +61,22 @@ describe("o que a pessoa compra", () => {
     const rosa: LogoSpec = { ...spec, colors: { bg: "#e85d8a", primary: "#ffffff", text: "#ffffff", accent: "#ffffff" } };
     for (const k of ["avatar", "verso", "post", "story", "capa", "appicon"] as const) expect(renderApp(k, rosa, kit).bg, k).toBe("#e85d8a"); expect(variantColors(rosa.colors, "dark").text).not.toBe("#ffffff");
   });
+  it("preto no amarelo continua amarelo em todas as peças", async () => {
+    const amarelo: LogoSpec = { ...spec, colors: { bg: "#ffd400", primary: "#111111", text: "#111111", accent: "#111111" } };
+    for (const k of ["avatar", "verso", "post", "story", "capa", "facebook", "appicon"] as const) expect(renderApp(k, amarelo, kit).bg, k).toBe("#ffd400");
+    expect(renderApp("adesivo", amarelo, kit).items[0].fill).toBe("#ffd400"); expect((await tintas(await faz("adesivo-pdf", amarelo)))[0][2]).toBeGreaterThan(80);
+    // Fundo clarinho com símbolo de cor forte é o caso comum: a cor da marca é a do símbolo.
+    for (const bg of ["#ffffff", "#ffe9ef", "#f4f7e8"]) expect(renderApp("post", { ...spec, colors: { bg, primary: "#c2185b", text: "#4a0e27", accent: "#f06292" } }, kit).bg, bg).toBe("#c2185b");
+  });
+  it("e-mail comprido continua legível no verso do cartão", async () => {
+    const com = (link: string) => renderApp("verso", { ...spec, contact: { name: "Marcos Antônio", phone: "(11) 98765-4321", link } }, kit).items, longo = "marcosantonio.autopecastrovao@hotmail.com.br";
+    // 1,4 mm de altura de letra é o mínimo que o teste do logo cobra; o cartão tem 90 mm em 1080 pontos.
+    for (const l of [longo, "@doceamora", `${longo.slice(0, 20)}${longo}`.slice(0, 50)]) { const alturas = com(l).map((i) => i.cap).filter((x): x is number => !!x); expect(Math.min(...alturas) * (90 / 1080), l).toBeGreaterThan(1.4); }
+    const b = boxOf(com(longo)); expect(b.x).toBeGreaterThan(60); expect(b.x + b.w).toBeLessThan(1020); expect(b.y + b.h).toBeLessThan(560);
+  });
+  it("o SVG diz a própria medida, a mesma do PDF", async () => {
+    for (const [id, mm] of [["logo-svg", 120], ["logo-black-svg", 120], ["simbolo-svg", 60]] as const) { const t = strFromU8(await faz(id, spec)), m = t.match(/viewBox="0 0 ([\d.]+) ([\d.]+)" width="([\d.]+)mm" height="([\d.]+)mm"/)!; expect(Number(m[3]), id).toBe(mm); expect(Number(m[4]) / Number(m[3])).toBeCloseTo(Number(m[2]) / Number(m[1]), 2); }
+  });
   it("o post mostra o perfil, nunca o telefone, e não tem risco solto", () => {
     const itens = (c?: object) => renderApp("post", { ...spec, contact: c as never }, kit).items, base = itens();
     expect(itens({ phone: "11 90000-0000" })).toEqual(base); expect(boxOf(itens({ link: "@doceamora" })).h).toBeGreaterThan(boxOf(base).h);

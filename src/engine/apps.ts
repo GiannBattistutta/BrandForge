@@ -6,7 +6,7 @@ import { renderLogo, renderSymbol, TAG_FONT, variantColors, type Variant } from 
 import { solid } from "./marks";
 import { limpa, textItems } from "./text";
 
-export const APP_KINDS = ["avatar", "cartao", "verso", "capa", "post", "story", "adesivo", "etiqueta", "camiseta", "sacola", "fachada", "appicon", "favicon", "assinatura"] as const;
+export const APP_KINDS = ["avatar", "cartao", "verso", "capa", "facebook", "post", "story", "adesivo", "etiqueta", "camiseta", "sacola", "fachada", "appicon", "favicon", "assinatura"] as const;
 export type AppKind = (typeof APP_KINDS)[number];
 /** `file`: vira arquivo pronto para usar no kit. As demais são só visualização. */
 export const APPS: Record<AppKind, { label: string; w: number; h: number; file: boolean; note: string }> = {
@@ -14,6 +14,7 @@ export const APPS: Record<AppKind, { label: string; w: number; h: number; file: 
   cartao: { label: "Cartão de visita", w: 1080, h: 600, file: true, note: "90 × 50 mm" },
   verso: { label: "Verso do cartão", w: 1080, h: 600, file: true, note: "Preencha seus dados em Nome" },
   capa: { label: "Capa do YouTube", w: 2560, h: 1440, file: true, note: "Logo dentro da área segura" },
+  facebook: { label: "Capa do Facebook", w: 1640, h: 720, file: true, note: "Aparece inteira no celular e no computador" },
   post: { label: "Post de abertura", w: 1080, h: 1350, file: true, note: "Instagram 4:5" },
   story: { label: "Story", w: 1080, h: 1920, file: true, note: "Instagram e status do WhatsApp" },
   adesivo: { label: "Adesivo redondo", w: 1200, h: 1200, file: true, note: "Para embalagem e lembrancinha" },
@@ -26,10 +27,12 @@ export const APPS: Record<AppKind, { label: string; w: number; h: number; file: 
   assinatura: { label: "Assinatura de e-mail", w: 1200, h: 400, file: true, note: "Imagem para colar no e-mail" },
 };
 
+/** Preto no amarelo: a cor da marca está no fundo, não no desenho. Rosa bem claro com símbolo magenta é o contrário. */
+export const fundoForte = (c: LogoSpec["colors"]) => { const f = hexToOklch(c.bg).c; return !isDark(c.bg) && luminance(c.primary) <= luminance(c.bg) && (f > 0.1 || (f > 0.05 && hexToOklch(c.primary).c < 0.03)); };
 /** Fundo colorido da marca e a versão do logo que funciona sobre ele. */
 function onBrand(spec: LogoSpec): { bg: string; spec: LogoSpec } {
   // Logo branco em fundo rosa: o rosa é a marca. Trocar pelo "principal" deixaria tudo branco com letra preta.
-  const proprio = isDark(spec.colors.bg) || (hexToOklch(spec.colors.bg).c > 0.06 && luminance(spec.colors.primary) > luminance(spec.colors.bg));
+  const proprio = isDark(spec.colors.bg) || (hexToOklch(spec.colors.bg).c > 0.06 && luminance(spec.colors.primary) > luminance(spec.colors.bg)) || fundoForte(spec.colors);
   const bg = proprio ? spec.colors.bg : spec.colors.primary;
   const on = onColor(bg, "#16181d");
   const ok = contrast(spec.colors.accent, bg) >= 2.2 ? spec.colors.accent : on;
@@ -50,12 +53,12 @@ export function renderApp(kind: AppKind, spec: LogoSpec, kit: Kit, guide = false
     const it = textItems(kit, TAG_FONT[spec.style], limpa(t), { size, fill }), b = boxOf(it);
     return place(it, 1, center ? x - b.w / 2 - b.x : x, y);
   };
-  const brand = onBrand(spec);
+  const brand = onBrand(spec), forte = fundoForte(c), escreve = forte && contrast(c.text, c.bg) >= 4.5 ? c.text : onColor(brand.bg);
   // O ícone já é um quadrado: iniciais no lugar do símbolo entram direto, sem um segundo quadro dentro dele.
   const icone: LogoSpec = spec.mark.type === "none" || spec.layout === "wordmark" ? { ...brand.spec, shape: "none" } : brand.spec;
   const tint = isDark(c.bg) ? oklch(0.93, 0.02, hexToOklch(c.primary).h) : oklch(0.95, 0.02, hexToOklch(c.primary).h);
   const light = isDark(c.bg) ? { ...spec, colors: variantColors(c, "dark") } : spec;
-  // Adesivo e assinatura são sempre brancos: símbolo branco num logo rosa sumiria. Ele herda a cor do fundo.
+  // Adesivo e assinatura são brancos, menos o adesivo de quem escolheu um fundo forte: símbolo branco num logo rosa sumiria. Ele herda a cor do fundo.
   // Selo e placa cheios já trazem o próprio fundo: neles a cor clara aparece bem e fica como a pessoa escolheu.
   const lc = light.colors, claro = "#ffffff", ve = (h: string) => contrast(h, claro), detalhe = spec.mark.type === "geo" || spec.detail !== "none";
   const cheio = (spec.layout === "block" || (spec.layout === "badge" && solid(spec.shape))) && ve(lc.primary) >= ve(lc.bg);
@@ -88,21 +91,25 @@ export function renderApp(kind: AppKind, spec: LogoSpec, kit: Kit, guide = false
     }
     case "cartao": return { w, h, bg: c.bg, items: logo(180, 96, 720, 408) };
     case "verso": {
-      const ink = onColor(brand.bg), rows: [string, number, string][] = [[say.name, 58, ink], [say.role, 34, ink], [say.phone, 38, ink], [say.link, 38, ink]];
+      const ink = escreve, rows: [string, number, string][] = [[say.name, 58, ink], [say.role, 34, ink], [say.phone, 38, ink], [say.link, 38, ink]];
+      // E-mail comprido espremido ao lado do símbolo sai menor do que se lê no papel: o símbolo sobe e a linha ganha o cartão inteiro.
+      if (rows.some(([t, size]) => t && 600 / Math.max(1, boxOf(label(t, size, 0, 0, ink)).w) < 0.85)) { const s = sym(100, 80, 260, 130, brand.spec); return { w, h, bg: brand.bg, items: [...column(rows, 100, 385, 880), ...place(s, 1, 100 - boxOf(s).x, 0)] }; }
       return { w, h, bg: brand.bg, items: rows.some(([t]) => t) ? [...column(rows, 100, 300, 600), ...sym(770, 195, 210, 210, brand.spec)] : sym(400, 160, 280, 280, brand.spec) };
     }
+    // O celular corta os lados e o computador corta em cima e embaixo; a foto do perfil cobre o canto de baixo.
+    case "facebook": return { w, h, bg: brand.bg, items: logo(370, 170, 900, 330, wide(brand.spec)) };
     case "capa": return { w, h, bg: brand.bg, items: logo(680, 540, 1200, 360, wide(brand.spec)) };
     case "post": {
       // Só o site ou perfil: o telefone é da pessoa, e o post é público.
       const fala = data.link;
       if (!fala) return { w, h, bg: brand.bg, items: logo(130, 325, 820, 700, brand.spec) };
-      const it = label(fala, 46, 0, 0, onColor(brand.bg)), k = Math.min(1, 820 / boxOf(it).w);
+      const it = label(fala, 46, 0, 0, escreve), k = Math.min(1, 920 / boxOf(it).w);
       return { w, h, bg: brand.bg, items: [...logo(130, 285, 820, 640, brand.spec), ...place(it, k, 540 - (boxOf(it).x + boxOf(it).w / 2) * k, 1130)] };
     }
     case "story": return { w, h, bg: brand.bg, items: logo(150, 560, 780, 800, brand.spec) };
     case "adesivo": {
       const s = compact ? 860 : 700;
-      return { w, h, bg: null, items: [{ d: circle(600, 600, 590), fill: "#ffffff" }, { d: ring(600, 600, 590, 6), fill: "#d5d8de" }, { d: ring(600, 600, 556, 10), fill: papel.colors.primary }, ...logo(600 - s / 2, 600 - s * 0.36, s, s * 0.72, papel)] };
+      return { w, h, bg: null, items: [{ d: circle(600, 600, 590), fill: forte ? c.bg : "#ffffff" }, { d: ring(600, 600, 590, 6), fill: forte ? c.bg : "#d5d8de" }, { d: ring(600, 600, 556, 10), fill: forte ? c.primary : papel.colors.primary }, ...logo(600 - s / 2, 600 - s * 0.36, s, s * 0.72, forte ? spec : papel)] };
     }
     case "etiqueta": {
       const base = { d: rect(0, 0, w, h, 60), fill: light.colors.bg }, faixa = light.colors.primary, contato = [say.phone, say.link];

@@ -4,8 +4,8 @@ coffee|café cafeteria bebida xícara padaria
 coffee-bean|café grão torrefação cafeteria
 cookie|biscoito doce confeitaria bolacha padaria
 cake|bolo confeitaria doce aniversário festa
-bread|pão padaria artesanal
-pizza|pizza pizzaria restaurante
+bread|pão padaria
+pizza|pizza pizzaria
 hamburger|hambúrguer lanche lanchonete burger
 ice-cream|sorvete gelato açaí sobremesa
 popsicle|picolé sorvete geladinho
@@ -13,9 +13,9 @@ fork-knife|garfo faca restaurante comida gastronomia marmita talher
 chef-hat|chapéu chef cozinha gastronomia culinária marmita
 cooking-pot|panela comida caseira marmita cozinha
 bowl-food|tigela comida saudável marmita açaí japonês
-fish|peixe peixaria frutos do mar sushi pesca
-shrimp|camarão frutos do mar
-grains|espiga trigo padaria cerveja natural agro
+fish|peixe peixaria marisco sushi pesca
+shrimp|camarão marisco
+grains|galho broto natureza
 pepper|pimenta tempero picante mexicano
 carrot|cenoura horta feira orgânico vegano
 orange|laranja fruta suco hortifruti
@@ -49,7 +49,7 @@ drop|gota água limpeza óleo rio
 snowflake|floco neve gelo frio inverno ar condicionado
 wind|vento ar
 waves|ondas mar praia surf piscina água rio
-mountains|montanha aventura trilha viagem
+mountains|montanha serra aventura trilha viagem
 rainbow|arco-íris infantil alegria diversidade
 planet|planeta espaço ciência
 globe-hemisphere-west|globo planeta terra mundo viagem global idiomas ecologia sustentabilidade ambiental planeta
@@ -58,7 +58,7 @@ map-pin|pino alfinete local endereço imobiliária turismo
 airplane-tilt|avião viagem turismo
 suitcase-rolling|mala viagem turismo
 tent|barraca camping aventura
-sailboat|barco vela mar
+sailboat|barco veleiro mar
 anchor|âncora mar náutico igreja firmeza
 heart|coração amor saúde cuidado casamento romance
 hand-heart|mão doação ong cuidado solidariedade
@@ -193,7 +193,7 @@ paw-print|pata pet shop cachorro gato veterinário cão animal bicho banho tosa
 dog|cachorro pet shop cão
 cat|gato pet gata bichano
 horse|cavalo haras fazenda rodeio
-cow|vaca fazenda leite agro
+cow|vaca boi gado fazenda leite agro
 rabbit|coelho pet páscoa
 butterfly|borboleta transformação beleza delicado
 bug-beetle|inseto dedetização
@@ -215,7 +215,7 @@ fingerprint|digital impressão identidade único
 sketch-logo|diamante joia pedra semijoias joalheria luxo anel
 knife|faca açougue churrasco carne cutelaria
 popcorn|pipoca cinema lanche festa
-egg|ovo granja galinha
+egg|ovo granja
 bowl-steam|sopa caldo lámen quente panela
 avocado|abacate fruta saudável hortifruti
 onigiri|japonês sushi oriental comida
@@ -266,7 +266,7 @@ flask|laboratório química ciência
 dna|genética biologia ciência laboratório
 atom|átomo física ciência
 microscope|microscópio laboratório ciência pesquisa
-wheelchair|cadeira de rodas acessibilidade inclusão
+wheelchair|cadeira-de-rodas acessibilidade inclusão
 ear|ouvido audição fonoaudiologia
 lock-key|cadeado chaveiro segurança tranca
 printer|impressora gráfica copiadora impressão
@@ -288,6 +288,48 @@ drone|drone filmagem aérea tecnologia
 quotes|aspas citação escritor comunicação
 at|EXTRA
 hash|EXTRA
+axe|machado lenha lenhador madeira
+boot|bota botina country couro peão
+bulldozer|escavadeira terraplanagem trator máquina obra
+crane-tower|guindaste grua construção construtora obra
+wall|muro tijolo parede alvenaria pedreiro construção
+warehouse|galpão depósito armazém distribuidora logística
+blueprint|arquitetura engenharia interiores construção
+compass-tool|compasso esquadro arquitetura geometria maçonaria
+nut|parafuso ferragem rosca mecânica
+pipe|cano tubulação encanador hidráulica encanamento
+pipe-wrench|grifo encanador cano hidráulica
+traffic-cone|cone sinalização trânsito autoescola
+fire-truck|bombeiro caminhão resgate brigada
+fire-extinguisher|extintor incêndio bombeiro brigada
+security-camera|vigilância monitoramento alarme cftv segurança portaria
+truck-trailer|carreta caminhão transportadora caminhoneiro frete
+road-horizon|estrada rodovia viagem caminhoneiro
+package|pacote encomenda embalagem entrega caixa mudança
+train|trem trenzinho ferrovia locomotiva mineiro
+island|ilha praia turismo pousada
+lifebuoy|boia salva-vidas piscina náutico
+person-simple-hike|caminhada trilha trekking montanhismo aventura
+picnic-table|piquenique quiosque camping parque
+windmill|moinho farinha fazenda trigo
+barn|celeiro fazenda galpão sítio haras
+jar|pote geleia conserva compota
+oven|forno fogão cozinha assado
+cheers|taças brindar comemoração casamento
+pinwheel|cata-vento infantil brinquedo criança
+cloud-moon|sono dormir noite bebê ninar
+smiley|sorriso carinha feliz alegria
+towel|toalha banho enxoval bordado
+rug|tapete estofado decoração
+lamp-pendant|luminária pendente iluminação decoração lustre
+dresser|cômoda gaveta móveis
+chair|cadeira móveis decoração
+umbrella|guarda-chuva chuva seguro proteção
+books|livros biblioteca estudo livraria sebo
+detective|detetive investigação mistério crime espião
+asclepius|medicina médico enfermagem farmácia
+mosque|mesquita islã muçulmano
+synagogue|sinagoga judaica
 `
   .trim()
   .split("\n")

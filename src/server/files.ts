@@ -17,6 +17,8 @@ import { covers, samplePolicy, type PackageId, type Tier } from "@/lib/plans";
 const MM = 72 / 25.4;
 export const slug = (s: string) => plain(s).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "marca";
 const svg = (s: Scene, w?: number) => Buffer.from(toSvg(s, w ? ` width="${w}" height="${Math.round((w * s.h) / s.w)}"` : ""));
+/** O arquivo entregue diz a medida, igual à do PDF. Sem isso, cada programa de corte abre com um tamanho. */
+const svgMm = (s: Scene, mm = 120) => Buffer.from(toSvg(s, ` width="${mm}mm" height="${Math.round((mm * s.h * 100) / s.w) / 100}mm"`));
 /** Versões de uma cor saem vazadas; as coloridas, como o motor desenha. */
 const version = (s: LogoSpec, v: Variant) => { const r = renderLogo(s, serverKit(), { variant: v }); return v === "black" ? vazar(r, "#000000") : v === "white" ? vazar(r, "#ffffff") : r; };
 /** `flatten`: a medida arredondada deixava um fio transparente na borda, que vira risco preto no WhatsApp.
@@ -82,10 +84,10 @@ async function cortePdf(titulo: string, w: number, h: number, fundo: Item[], art
   draw(page, arte, k * MM, H, (S + dx) * MM, (S + dy) * MM, cor);
   return doc.save();
 }
-/** Adesivo de 50 mm: branco até a sangria, sem o fio cinza da prévia, e o anel a 2 mm do corte. */
+/** Adesivo de 50 mm: a cor do papel vai até a sangria, sem o fio cinza da prévia, e o anel a 2 mm do corte. */
 const adesivoPdf = (s: LogoSpec) => {
-  const [, , anel, ...logo] = renderApp("adesivo", s, serverKit()).items, k = 50 / 1180, r = 543;
-  return cortePdf(`${s.name}: adesivo`, 50, 50, [{ d: rect(0, 0, 56, 56), fill: "#ffffff" }], [{ ...anel, d: ring(600, 600, r, 10) }, ...logo], k, -10 * k, -10 * k);
+  const [papel, , anel, ...logo] = renderApp("adesivo", s, serverKit()).items, k = 50 / 1180, r = 543;
+  return cortePdf(`${s.name}: adesivo`, 50, 50, [{ d: rect(0, 0, 56, 56), fill: papel.fill }], [{ ...anel, d: ring(600, 600, r, 10) }, ...logo], k, -10 * k, -10 * k);
 };
 /** Etiqueta de 100×63 mm com cantos retos: a gráfica arredonda no corte. */
 const etiquetaPdf = (s: LogoSpec) => {
@@ -144,24 +146,24 @@ const outroClaro = (s: LogoSpec) => luminance(variantColors(s.colors, "dark").bg
 export const caminho = (f: FileDef, s: LogoSpec) => f.path.replace("fundo-contrario", outroClaro(s) ? "para-fundo-claro" : "para-fundo-escuro");
 type FileDef = { id: string; path: string; label: string; need: PackageId; type: string; /** Só entra quando o logo tem frase. */ frase?: true; make: (s: LogoSpec) => Promise<Uint8Array> };
 const V: [Variant, string, string][] = [["dark", "fundo-contrario", "para outro fundo"], ["black", "preto", "todo preto"], ["white", "branco", "todo branco"]];
-const app = (kind: AppKind): FileDef => ({ id: kind, path: `aplicacoes/${kind}.png`, label: APPS[kind].label, need: kind === "avatar" || kind === "favicon" ? "identidade" : "kit", type: "image/png", make: async (s) => png(renderApp(kind, s, serverKit()), APPS[kind].w, { cartao: 90, verso: 90, adesivo: 50, etiqueta: 100 }[kind as string]) });
+const app = (kind: AppKind): FileDef => ({ id: kind, path: `aplicacoes/${{ capa: "capa-youtube", facebook: "capa-facebook" }[kind as string] ?? kind}.png`, label: APPS[kind].label, need: kind === "avatar" || kind === "favicon" ? "identidade" : "kit", type: "image/png", make: async (s) => png(renderApp(kind, s, serverKit()), APPS[kind].w, { cartao: 90, verso: 90, adesivo: 50, etiqueta: 100 }[kind as string]) });
 export const FILES: FileDef[] = [
   { id: "logo-png", path: "logo/logo.png", label: "Logo em imagem (PNG)", need: "logo", type: "image/png", make: (s) => png(renderLogo(s, serverKit()), 3000) },
   { id: "logo-fundo-png", path: "logo/logo-com-fundo.png", label: "Logo com fundo (PNG)", need: "logo", type: "image/png", make: (s) => png(renderLogo(s, serverKit(), { bg: true, pad: 0.14 }), 3000) },
-  { id: "logo-svg", path: "logo/logo.svg", label: "Logo para gráfica (SVG)", need: "logo", type: "image/svg+xml", make: async (s) => svg(renderLogo(s, serverKit())) },
+  { id: "logo-svg", path: "logo/logo.svg", label: "Logo para gráfica (SVG)", need: "logo", type: "image/svg+xml", make: async (s) => svgMm(renderLogo(s, serverKit())) },
   { id: "logo-pdf", path: "logo/logo.pdf", label: "Logo para gráfica (PDF)", need: "logo", type: "application/pdf", make: (s) => scenePdf(renderLogo(s, serverKit()), 120, s.name) },
   ...V.flatMap(([v, f, t]): FileDef[] => [
     { id: `logo-${v}-png`, path: `versoes/logo-${f}.png`, label: `Logo ${t} (PNG)`, need: "identidade", type: "image/png", make: async (s) => png(version(s, v), 3000) },
-    { id: `logo-${v}-svg`, path: `versoes/logo-${f}.svg`, label: `Logo ${t} (SVG)`, need: "identidade", type: "image/svg+xml", make: async (s) => svg(version(s, v)) },
+    { id: `logo-${v}-svg`, path: `versoes/logo-${f}.svg`, label: `Logo ${t} (SVG)`, need: "identidade", type: "image/svg+xml", make: async (s) => svgMm(version(s, v)) },
     { id: `logo-${v}-pdf`, path: `versoes/logo-${f}.pdf`, label: `Logo ${t} (PDF)`, need: "identidade", type: "application/pdf", make: (s) => scenePdf(version(s, v), 120, s.name, v !== "dark") },
   ]),
   { id: "logo-sem-frase-png", path: "versoes/logo-sem-frase.png", label: "Logo sem a frase (PNG)", need: "identidade", type: "image/png", frase: true, make: (s) => png(renderLogo({ ...s, tagline: "" }, serverKit()), 3000) },
-  { id: "logo-sem-frase-svg", path: "versoes/logo-sem-frase.svg", label: "Logo sem a frase (SVG)", need: "identidade", type: "image/svg+xml", frase: true, make: async (s) => svg(renderLogo({ ...s, tagline: "" }, serverKit())) },
+  { id: "logo-sem-frase-svg", path: "versoes/logo-sem-frase.svg", label: "Logo sem a frase (SVG)", need: "identidade", type: "image/svg+xml", frase: true, make: async (s) => svgMm(renderLogo({ ...s, tagline: "" }, serverKit())) },
   { id: "simbolo-png", path: "simbolo/simbolo.png", label: "Só o símbolo (PNG)", need: "identidade", type: "image/png", make: (s) => png(renderSymbol(s, serverKit()), 2000) },
-  { id: "simbolo-svg", path: "simbolo/simbolo.svg", label: "Só o símbolo (SVG)", need: "identidade", type: "image/svg+xml", make: async (s) => svg(renderSymbol(s, serverKit())) },
+  { id: "simbolo-svg", path: "simbolo/simbolo.svg", label: "Só o símbolo (SVG)", need: "identidade", type: "image/svg+xml", make: async (s) => svgMm(renderSymbol(s, serverKit()), 60) },
   { id: "guia", path: "guia-da-marca.pdf", label: "Guia da marca", need: "identidade", type: "application/pdf", make: guidePdf },
   app("avatar"), app("favicon"),
-  ...(["post", "story", "capa", "cartao", "verso", "assinatura", "adesivo", "etiqueta", "appicon"] as AppKind[]).map(app),
+  ...(["post", "story", "capa", "facebook", "cartao", "verso", "assinatura", "adesivo", "etiqueta", "appicon"] as AppKind[]).map(app),
   { id: "cartao-pdf", path: "impressao/cartao-90x50-sangria.pdf", label: "Cartão para gráfica", need: "kit", type: "application/pdf", make: cardPdf },
   { id: "adesivo-pdf", path: "impressao/adesivo-corte-redondo-50mm.pdf", label: "Adesivo para gráfica, redondo de 50 mm", need: "kit", type: "application/pdf", make: adesivoPdf },
   { id: "etiqueta-pdf", path: "impressao/etiqueta-100x63.pdf", label: "Etiqueta para gráfica", need: "kit", type: "application/pdf", make: etiquetaPdf },
@@ -182,7 +184,7 @@ function leiaMe(s: LogoSpec, tier: Tier) {
     ...(id ? [[`Fundo ${outro}`, `versoes/${n}-logo-para-fundo-${outro}.png (ou .pdf para a gráfica)`], ["Carimbo, nota fiscal ou impressão em uma cor", `versoes/${n}-logo-preto.pdf (ou .png)`], [s.tagline ? "Vinil, corte ou gravação" : "Vinil, corte, bordado ou gravação", `versoes/${n}-logo-preto.svg`], ...(s.tagline ? [["Bordado e tamanhos pequenos", `versoes/${n}-logo-sem-frase.svg (ou .png)`]] : []), ["Foto de perfil", `aplicacoes/${n}-avatar.png`], ["Mandar para quem vai criar algo para você", `${n}-guia-da-marca.pdf`]] as [string, string][] : []),
     ...(kit ? [["Imprimir cartão, 90 x 50 mm com 3 mm de sangria", `impressao/${n}-cartao-90x50-sangria.pdf`], ["Imprimir adesivo, corte redondo de 50 mm", `impressao/${n}-adesivo-corte-redondo-50mm.pdf`], ["Imprimir etiqueta, 100 x 63 mm", `impressao/${n}-etiqueta-100x63.pdf`], ["Postar", `aplicacoes/${n}-post.png e ${n}-story.png`]] as [string, string][] : []),
   ];
-  return `${s.name}\r\n\r\nQUAL ARQUIVO USAR\r\n\r\n${linhas.map(([q, a]) => `${q}:\r\n   ${a}\r\n`).join("\r\n")}\r\n${some ? "Abriu o logo e o nome sumiu? As letras são brancas e o fundo do seu programa também.\r\nUse o arquivo com fundo.\r\n\r\n" : ""}Os arquivos .svg não abrem em qualquer celular. É normal: eles são para a gráfica.\r\nPrecisa mudar algo? Abra o logo na sua conta, mude e baixe de novo, sem pagar outra vez.\r\n\r\nCORES\r\nPrincipal ${c.primary.toUpperCase()}\r\n${c.text === c.primary ? "" : `Texto ${c.text.toUpperCase()}\r\n`}Fundo ${c.bg.toUpperCase()}\r\nApoio ${c.accent.toUpperCase()}${destaqueNoLogo(s) ? "" : " (não aparece no logo; use em detalhes)"}\r\n\r\nLETRA\r\n${FONTS.find((f) => f.id === s.font)!.label}, grátis em fonts.google.com. No logo ela já é desenho: não precisa instalar.\r\n\r\nO uso comercial está liberado e não vence. Os símbolos vêm de um acervo aberto,\r\nentão outra marca pode usar um desenho parecido. Antes de registrar no INPI,\r\nfaça a busca em https://busca.inpi.gov.br\r\n`;
+  return `${s.name}\r\n\r\nQUAL ARQUIVO USAR\r\n\r\n${linhas.map(([q, a]) => `${q}:\r\n   ${a}\r\n`).join("\r\n")}\r\n${some ? "Abriu o logo e o nome sumiu? As letras são brancas e o fundo do seu programa também.\r\nUse o arquivo com fundo.\r\n\r\n" : ""}Os arquivos .svg não abrem em qualquer celular. É normal: eles são para a gráfica.\r\nPrecisa mudar algo? Abra o logo na sua conta, mude e baixe de novo, sem pagar outra vez.\r\n\r\nCORES\r\nPrincipal ${c.primary.toUpperCase()}\r\n${c.text === c.primary ? "" : `Texto ${c.text.toUpperCase()}\r\n`}Fundo ${c.bg.toUpperCase()}\r\nApoio ${c.accent.toUpperCase()}${destaqueNoLogo(s) ? "" : " (não aparece no logo; use em detalhes)"}\r\n\r\nLETRA\r\n${FONTS.find((f) => f.id === s.font)!.label}, grátis em fonts.google.com. No logo ela já é desenho: não precisa instalar.\r\n\r\nO uso comercial está liberado e não vence. Os símbolos vêm de um acervo que\r\ntodo mundo pode usar, então outra marca pode ter um desenho parecido. Antes de\r\nregistrar no INPI, faça a busca em https://busca.inpi.gov.br\r\n`;
 }
 export async function buildZip(spec: LogoSpec, tier: Tier): Promise<Uint8Array> {
   const root = slug(spec.name), out: Record<string, Uint8Array> = {};

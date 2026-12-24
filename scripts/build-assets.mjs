@@ -1,7 +1,8 @@
-// Gera public/fonts/*.woff, public/kit/icons.json a partir de pacotes npm (OFL / MIT).
+// Gera public/fonts/*.woff e public/kit/icons.json a partir de pacotes npm (OFL / MIT) e dos desenhos da casa (scripts/casa).
 import fs from "node:fs";
 import path from "node:path";
 import tags from "./icon-tags.mjs";
+import { fazer } from "./casa/montador.mjs";
 const root = path.resolve(import.meta.dirname, "..");
 const fonts = JSON.parse(fs.readFileSync(path.join(root, "src/engine/fonts.json"), "utf8"));
 fs.mkdirSync(path.join(root, "public/fonts"), { recursive: true });
@@ -26,6 +27,14 @@ for (const [id, t] of tags) {
     duo: [duo.filter((p) => p.soft).map((p) => p.d).join(""), duo.filter((p) => !p.soft).map((p) => p.d).join("")],
   };
 }
+const ruins = [];
+for (const arq of ["bichos", "beleza", "comida", "vida"]) for (const des of (await import(`./casa/${arq}.mjs`)).default) {
+  if (icons[des.id]) throw new Error(`Desenho repetido: ${des.id}`);
+  const { fill, line, duo, erros } = await fazer(des);
+  if (erros.length) ruins.push(`${des.id} (${erros.join("; ")})`);
+  icons[des.id] = { t: des.tags, fill, line, duo };
+}
+if (ruins.length) throw new Error(`Desenhos da casa que não bateram com o pintado: ${ruins.join(", ")}`);
 fs.writeFileSync(path.join(root, "public/kit/icons.json"), JSON.stringify(icons));
 fs.writeFileSync(path.join(root, "src/engine/icon-tags.json"), JSON.stringify(Object.fromEntries(Object.entries(icons).map(([k, v]) => [k, v.t]))));
 console.log(`${fonts.length} fontes, ${Object.keys(icons).length} símbolos. Ausentes: ${missing.join(", ") || "nenhum"}`);

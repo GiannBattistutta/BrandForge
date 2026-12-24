@@ -8,10 +8,9 @@ O agente da noite escolhe daqui, de cima para baixo, e acrescenta o que encontra
 - Usar o app com um leitor de tela de verdade (VoiceOver no iPhone, TalkBack no Android). Os textos e o foco estão em `tests/telas.test.tsx`, mas ninguém ouviu ainda.
 
 ## Bom ter
-- Desenhos que as pessoas pedem e não temos: leão, lobo, urso, touro. Hoje o app avisa. São 280 desenhos.
-- Mais ramos em `src/engine/niches.ts` (hoje são 200; ramo novo precisa de linha em `src/engine/nomes.ts`, o teste avisa).
-- Fundo amarelo com letra preta: o cartão e o post perdem o amarelo.
-- Capa do Facebook. SVG com largura e altura escritas. E-mail comprido no verso do cartão.
+- Desenhos que as pessoas podem pedir e ainda não temos: dragão, fênix, girafa, macaco, onça, baleia, flamingo, sereia, janela. O app avisa. Como desenhar: `scripts/casa/LEIA.md`.
+- Mais ramos em `src/engine/niches.ts` (hoje são 214; ramo novo precisa de linha em `src/engine/nomes.ts`, o teste avisa).
+- Tapioca e vidraçaria ainda recebem desenho de ramo vizinho (coxinha, martelo): falta desenhar uma tapioca e uma janela.
 - Páginas por tipo: olhar no Google Search Console quais trazem gente e escrever mais tipos parecidos (depende do domínio).
 - Textos do cartão em mais de um modelo.
 

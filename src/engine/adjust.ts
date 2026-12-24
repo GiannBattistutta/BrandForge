@@ -1,7 +1,7 @@
 import { contrast, ensureContrast, hexToOklch, isDark, oklch } from "./color";
 import { SCRIPT_FONTS, variantColors } from "./logo";
 import { matchIcons, plain } from "./search";
-import { comAcento, corDe, corDoFundo, daCor, lePedido } from "./pedido";
+import { comAcento, corDe, corDoFundo, daCor, lePedido, semInho } from "./pedido";
 import { MIN_COR, palette } from "./propose";
 import { LETRA, sobreCor } from "./teste";
 import { FONTS, type LogoSpec, type StyleId } from "./types";
@@ -19,7 +19,7 @@ const legivel = (bg: string) => (contrast("#ffffff", bg) >= contrast("#1a1d24", 
 const firme = (bg: string) => (contrast(legivel(bg), bg) >= LETRA + 0.1 ? bg : ensureContrast(bg, "#ffffff", LETRA + 0.1));
 /** Pedidos em português ("menos chamativo", "letra mais fina") viram mudanças pontuais. O que não foi citado fica igual. */
 export function adjust(spec: LogoSpec, request: string): Change {
-  const t = ` ${plain(request)} `, did: string[] = [];
+  const t = ` ${plain(request).replace(/cachorros?[ -]quentes?|hot[ -]dogs?/g, "hotdog")} `, did: string[] = [];
   let s: LogoSpec = structuredClone(spec), missed: string | undefined, aviso: string | undefined;
   // "Muda o nome para Casa Azul" troca o nome e mais nada: "azul" ali não é cor.
   const novo = request.match(/(?<![\p{L}])(nome|frase|slogan)\s*(?::|(?:para|pra|por)(?![\p{L}]))\s*["“']?(.*?)["”']?\s*$/iu);
@@ -44,7 +44,9 @@ export function adjust(spec: LogoSpec, request: string): Change {
     const m = t.match(/(?<!nao |nem )(?:coloc\w+|poe|bota|quero|usa\w*|troc\w+ (?:o |a )?\w+ por|com) (?:um |uma |o |a )?(?:simbolo de |desenho de |icone de |figura de )?([a-z ]{3,30})/);
     // "quero o símbolo maior" fala do símbolo que já existe; "coloca uma tesoura" pede outro.
     const wants = m && !contato && !/^(letra|fonte|cor|cores|fundo|nome|simbolo|desenho|icone|circulo|escudo|selo|carimbo|maiuscul\w*|minuscul\w*|cursiv\w*|maior|menor|mais|menos|tudo|algo|jeito|estilo|ar|frase|slogan|quadrado|hexagono|escudo|borda|moldura|espaco|iniciais|outr[oa]s?|negrito|sombra|degrade|brilho|efeito)$/.test(m[1].split(" ")[0]) && !(daCor(m[1].split(" ")[0]) && lido.cores.length + lido.semCor.length) ? m[1].trim() : undefined;
-    const ic = wants ? (matchIcons(wants.split(" ")[0], 1, true)[0] ?? matchIcons(wants.split(" ").slice(0, 2).join(" "), 1, true)[0]) : undefined;
+    // "Bola de basquete" e "máquina de costura": a primeira palavra diz a família, a frase inteira escolhe qual.
+    const familia = wants ? matchIcons(wants.split(" ")[0], 40, true) : [];
+    const ic = wants ? (matchIcons(wants.split(/ (?:e|com|no|na|em|bem) /)[0], 40, true).find((i) => familia.includes(i)) ?? familia[0] ?? matchIcons(semInho(wants.split(" ")[0]), 1, true)[0] ?? matchIcons(wants.split(/ (?:e|com|no|na|em|bem) /)[0], 1, true)[0]) : undefined;
     if (wants && !ic) missed = comAcento(wants.split(/ (e|com|no|na|em|bem) /)[0], request);
     if (ic) { s.mark = { type: "icon", id: ic, look: s.mark.type === "icon" ? s.mark.look : "fill" }; if (s.layout === "wordmark") s.layout = "horizontal"; say("troquei o símbolo"); }
   }

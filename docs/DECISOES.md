@@ -25,3 +25,7 @@
 | Tintas (CMYK) | Pelo perfil de cor; cinza e quase preto só na tinta preta | Letra pequena em quatro tintas borra se a máquina desalinhar |
 | Quebra de linha | "Dona Panela / da Cida": o "da" pode abrir a linha de baixo | Um cliente de teste estranhou, mas é o costume da tipografia e fica bem nas imagens |
 | Iniciais | Ficam as da pessoa; só "CU", "SS" e "KK" nunca saem | Trocar "AS" por "A" some com o sobrenome de quem pediu |
+| Desenhos da casa | Feitos por nós em código (`scripts/casa/`), com as mesmas regras do acervo aberto, e só entram se três pessoas que não sabem o que é disserem o nome certo | O acervo aberto não tem leão, coxinha nem bigode, que é o que se pede aqui; gerador de imagem está proibido no projeto |
+| Nome que é um desenho | "Barbearia Leão" mostra um leão logo no começo; em nome de profissional não ("Coelho Advocacia" começa pela balança) | No comércio o nome é a mascote; na placa do escritório é o sobrenome |
+| Mascote | Bicho citado no nome tira os outros bichos das opções | O time dos Lobos não quer um leão no escudo |
+| Ver por assunto | 15 assuntos numa lista, com o mais procurado primeiro | Quem não sabe que palavra buscar precisa olhar; antes só 60 desenhos apareciam sem busca |

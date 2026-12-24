@@ -35,7 +35,7 @@ describe("ler o pedido", () => {
 });
 describe("o que o app reconhece", () => {
   it.each([["lava rapido", "loja", "car-profile"], ["controle de pragas", "loja", "bug-beetle"], ["sex shop", "loja", "heart"], ["motorista de uber", "loja", "car-profile"], ["guincho 24h", "loja", "truck"], ["centro espírita", "igreja", "sun"], ["terreiro de umbanda", "igreja", "sun"], ["chá de panela da Bia", "evento", "cooking-pot"], ["bodas de prata", "casal", "infinity"], ["xaveiro", "loja", "lock-key"], ["delivery de açaí", "comida", "bowl-food"], ["distribuidora de bebidas", "comida", "beer-bottle"], ["gesseiro", "loja", "hard-hat"]])("%s", (t, p, i) => { const a = understand(t); expect(a.purpose).toBe(p); expect(a.icons).toContain(i); expect(a.icons).not.toContain(p === "loja" ? "paw-print" : "game-controller"); });
-  it("avisa quando o desenho pedido não existe, com o acento certo", () => { expect(lePedido("academia, quero um leão").faltou).toBe("leão"); expect(lePedido("com uma águia bem forte").faltou).toBe("águia"); expect(lePedido("quero uma coroa").faltou).toBeUndefined(); expect(lePedido("fazenda, quero um touro").quer).toEqual(["cow"]); expect(lePedido("ateliê, com um beija-flor").quer).toEqual(["bird"]); });
+  it("avisa quando o desenho pedido não existe, com o acento certo", () => { expect(lePedido("academia, quero um dragão").faltou).toBe("dragão"); expect(lePedido("com uma fênix bem forte").faltou).toBe("fênix"); expect(lePedido("quero uma coroa").faltou).toBeUndefined(); expect(lePedido("fazenda, quero um touro").quer).toEqual(["touro"]); expect(lePedido("ateliê, com um beija-flor").quer).toEqual(["bird"]); });
 });
 describe("o que o conferente achou nos consertos", () => {
   const le = (t: string) => understand(t);
@@ -98,7 +98,7 @@ describe("pedidos escritos no editor", () => {
     const kit = serverKit(), opcoes = propose({ ...emptyBrief(), name: "Bela Casa", tagline: "moda", purpose: "loja" }, 12).filter((s) => !some(s).length);
     for (const s of opcoes) for (const t of pedidos) { const r = adjust(s, t), onde = `${t} em ${s.layout}/${s.mark.type}/${s.shape} ${JSON.stringify(s.colors)}`; expect(LogoSpecSchema.safeParse(r.spec).success, onde).toBe(true); expect(some(r.spec), onde).toEqual([]); expect(renderLogo(r.spec, kit).items.length, onde).toBeGreaterThan(0); }
   });
-  it("vinho na taça não pinta o logo", () => { expect(pede("quero uma taça de vinho").spec.colors).toEqual(base.colors); expect(pede("quero um leão").missed).toBe("leão"); });
+  it("vinho na taça não pinta o logo", () => { expect(pede("quero uma taça de vinho").spec.colors).toEqual(base.colors); expect(pede("quero um dragão").missed).toBe("dragão"); expect(pede("quero um leão").spec.mark).toMatchObject({ type: "icon", id: "leao" }); });
   it("a entrevista também respeita o tom", () => { for (const s of propose({ ...emptyBrief(), name: "Lima", purpose: "profissional", about: "advocacia, azul marinho", colors: ["azul"] }, 12)) if (s.colors.bg === "#ffffff") expect(h(s.colors.primary).l).toBeLessThan(0.42); });
 });
 describe("nome no logo", () => {

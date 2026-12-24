@@ -12,6 +12,7 @@ sobrancelha|Studio|Olhares|Bem no Olhar;Arco Perfeito;Olho Vivo;Traço do Olhar
 estetica|Espaço|Estética|Pele Nova;Bem na Pele;Toque Leve;Flor da Pele
 perfume|Casa|Aromas|Rastro Bom;Gota de Flor;Cheiro de Casa;Frasco Azul
 brecho|Loja|Moda|Cabide Colorido;Vira Moda;Guarda-Roupa Aberto;Pano pra Manga
+moda praia|Loja|Praia|Pé na Areia;Sol e Sal;Maré Mansa;Fim de Praia
 costura|Ateliê|Costuras|Ponto Certo;Linha e Prosa;Agulha Fina;Sob Medida
 calcado|Loja|Calçados|Pé Direito;Passo Largo;Sola Boa;Pé na Rua
 joia|Ateliê|Joias|Fio de Ouro;Pedra Rara;Brilho Miúdo;Laço de Prata
@@ -20,6 +21,7 @@ bolo|Ateliê|Doces|Colher de Açúcar;Doce Demora;Massa Leve;Açúcar e Afeto
 pizza|Pizzaria|Pizzas|Massa Fina;Lenha Acesa;Oito Fatias;Borda Dourada
 hamburguer|Lanches|Burger|Chapa Quente;Pão com Tudo;Brasa e Pão;Mordida Boa
 salgado|Casa|Salgados|Crocante;Na Hora;Massa Dourada;Mão na Massa
+frango|Casa|Galeto|Galeto Dourado;Domingo Crocante;Coxa e Asa;Panela de Domingo
 cafe|Café|Café|Grão da Manhã;Xícara Cheia;Café com Prosa;Pausa Quente
 padaria|Padaria|Pães|Pão Primeiro;Forno Cedo;Miolo Macio;Casca Dourada
 acai|Açaí|Açaí|Tigela Roxa;Roxinho;Açaí na Praça;Colher Gelada
@@ -27,6 +29,7 @@ sorvete|Sorveteria|Gelados|Bola Dupla;Casquinha;Frio Bom;Doce Neve
 suco|Sucos|Sucos|Copo Cheio;Copo Colorido;Gole Fresco;Pé de Laranja
 hortifruti|Quitanda|Hortifruti|Feira Boa;Cesta Verde;Da Terra;Folha Fresca
 churrasco|Churrasco|Grill|Brasa Mansa;Ponto da Carne;Fogo de Domingo;Espeto Certo
+acougue|Açougue|Carnes|Bom Corte;Faca Fina;Corte Certo;Peça Nobre
 bar|Bar|Bar|Mesa de Canto;Saideira;Copo na Mão;Fim de Tarde
 vinho|Adega|Vinhos|Taça Alta;Rolha Solta;Boa Safra;Uva Rara
 sushi|Cozinha|Sushi|Peixe e Arroz;Hashi;Folha de Alga;Maré Alta
@@ -38,6 +41,7 @@ vegano|Cozinha|Natural|Folha e Fogo;Prato Verde;Raiz Boa;Leve na Mesa
 tempero|Casa|Temperos|Pitada;Sal e Brasa;Pimenta na Mesa;Moinho Velho
 cha|Casa|Chás|Folha Morna;Água Quente;Erva Boa;Hora do Chá
 mel|Sítio|Mel|Colmeia;Favo Dourado;Ninho Caipira;Flor do Campo
+ovo|Sítio|Granja|Ninho Cheio;Galinheiro da Serra;Gema Boa;Quintal Caipira
 dentista|Clínica|Odontologia|Sorriso Aberto;Riso Solto;Bom Sorriso;Dente de Leite
 psicolog|Espaço|Psicologia|Respirar;Escuta;Fio da Conversa;Boa Escuta
 academia|Academia|Treino|Ritmo Forte;Passo Firme;Corpo em Dia;Força Diária
@@ -64,6 +68,7 @@ cerimonialista|Assessoria|Eventos|Dia Perfeito;Tudo Pronto;Sim Senhor;Festa Cert
 mecanica|Oficina|Auto Center|Chave Dez;Motor em Dia;Roda Livre;Pé na Tábua
 moto|Oficina|Motos|Duas Rodas;Giro Alto;Guidão;Corrente Solta
 construcao|Construtora|Reformas|Prumo;Tijolo a Tijolo;Casa Pronta;Mão na Obra
+terraplanagem|Terraplanagem|Máquinas|Chão Firme;Terra Plana;Pá Carregada;Terreno Pronto
 ferragem|Casa|Ferragens|Parafuso Certo;Caixa de Ferramentas;Prego e Cia;Bucha e Parafuso
 marcenaria|Marcenaria|Móveis|Madeira Boa;Encaixe;Lasca;Serra e Cola
 pintor|Pinturas|Pinturas|Mão de Tinta;Parede Nova;Rolo e Pincel;Cor na Parede
@@ -78,6 +83,7 @@ floricultura|Floricultura|Flores|Pétala;Flor na Porta;Jardim da Vila;Ramo Verde
 limpeza|Casa|Limpeza|Casa Cheirosa;Brilho e Balde;Pano Limpo;Tudo Brilhando
 lavanderia|Lavanderia|Lavanderia|Varal Cheio;Roupa Cheirosa;Bolha de Sabão;Sol no Varal
 croche|Ateliê|Artesanato|Ponto Alto;Fio da Meada;Mãos de Linha;Laço e Nó
+ceramica|Ateliê|Cerâmica|Mão no Barro;Forno Alto;Terra e Fogo;Torno Lento
 vela|Ateliê|Velas|Pavio Aceso;Cera e Calma;Luz Mansa;Chama Boa
 presente|Ateliê|Presentes|Laço de Fita;Caixinha;Mimo Meu;Embrulho
 brinquedo|Loja|Brinquedos|Pião;Roda Pião;Faz de Conta;Pega-Pega
@@ -91,6 +97,7 @@ moveis|Casa|Móveis|Casa Arrumada;Sala de Estar;Canto da Sala;Pé de Mesa
 mercado|Mercadinho|Mercado|Tem de Tudo;Cesta Cheia;Aqui Pertinho;Compra Boa
 agropecuaria|Agro|Agro|Terra Boa;Porteira Aberta;Boa Colheita;Campo Aberto
 transportadora|Transportes|Transportes|Chega Bem;Estrada Boa;Carga Certa;Pé na Estrada
+transporte escolar|Van|Escolar|Rota da Escola;Chega na Hora;Banco da Janela;Vai e Volta
 vigilancia|Segurança|Segurança|Olho Vivo;Porta Segura;Guarda Alta;Sentinela
 autoescola|Autoescola|Autoescola|Mão no Volante;Primeira Marcha;Siga em Frente;Via Livre
 piscina|Piscinas|Piscinas|Água Azul;Mergulho;Água Clara;Borda Azul
@@ -110,6 +117,7 @@ investimento|Finanças com|Finanças|Moeda a Moeda;Conta Fechada;Cofrinho;Dinhei
 unboxing|Testes com|Tech|Abre a Caixa;Vale a Pena;Liga e Testa;Tela Cheia
 dj|DJ|Live|Batida Alta;Pista Cheia;Volume Dez;Noite Alta
 rock|Banda|Rock|Os Vizinhos de Cima;Garagem 12;Ruído Bom;Asfalto Quente
+banda|Banda|ao Vivo|Som na Calçada;Os Vizinhos;Voz Solta;Primeiro Acorde
 samba|Samba|Samba|Pandeiro na Mesa;Roda de Quintal;Cavaco e Cia;Só na Palma da Mão
 sertanejo|Moda|Modão|Viola e Lua;Estrada de Terra;Porteira Velha;Chapéu de Palha
 rap|MC|MC|Rima Solta;Beco Sonoro;Verso Livre;Fita Rara
@@ -123,7 +131,9 @@ basquete|Basquete|Basquete|Cesta de Três;Aro Alto;Quadra Cheia;Garrafão
 corrida|Corredores|Corre|Passada Longa;Quilômetro Zero;Fôlego Novo;Acorda e Corre
 pedal|Pedal|Pedal|Pedal da Serra;Roda Solta;Marcha Leve;Sobe Morro
 luta|Equipe|Team|Guarda Alta;Faixa Firme;Tatame;Punho Firme
+capoeira|Grupo|Capoeira|Ginga Solta;Roda de Rua;Volta do Mundo;Pé no Terreiro
 natacao|Equipe|Natação|Braçada;Raia Oito;Fôlego;Maré Alta
+surf|Escola|Surf|Onda Boa;Mar Aberto;Quebra-Mar;Prancha Velha
 esports|Equipe|eSports|Última Vida;Modo Turbo;Nova Fase;Lobos da Madrugada
 atletica|Atlética|Atlética|Atlética Trovão;Atlética Coruja;Atlética Furacão;Atlética Gavião
 trilha|Trilhas|Trilhas|Bota no Barro;Mato Adentro;Topo do Morro;Passo na Trilha
@@ -136,6 +146,9 @@ aniversario|Festa|Faz Festa|Mais Um Ano;Dia de Festa;Bolo e Balão;Parabéns
 formatura|Turma|Formatura|Até que Enfim;Canudo na Mão;Missão Cumprida;Última Aula
 junina|Arraiá|no Arraiá|Arraiá da Vila;Fogueira Acesa;Pé de Moleque;Arraiá do Quintal
 cha de bebe|Chá|a Caminho|Está Chegando;Pequeno Amor;Bem-Vindo ao Ninho;Chá de Nuvem
+primeira comunhao|Comunhão|na Comunhão|Meu Grande Dia;Pão e Luz;Dia de Graça;Mesa Santa
+safari|Safari|no Safari|Expedição Alegria;Selva de Brincadeira;Aventura na Mata;Rugido
+fazendinha|Fazendinha|na Fazendinha|Porteira Colorida;Dia no Sítio;Curral Feliz;Cocoricó
 natal|Natal|no Natal|Noite Feliz;Estrela Guia;Natal na Vila;Ceia em Família
 balada|Festa|a Festa|Noite Adentro;Última Música;Bloco da Esquina;Luz Neon
 feira de ciencias|Feira|Ciências|Tubo de Ensaio;Mentes Curiosas;Experimenta;Faísca
@@ -192,7 +205,7 @@ grupo de amigos|Turma|e Amigos|Turma da Resenha;Os de Sempre;Churrasco de Sexta;
 dedetizadora|Controle|Dedetização|Xô Bicho;Zero Inseto;Bicho Fora;Lar em Paz
 banca de jornal|Banca|Banca|Primeira Página;Banca da Praça;Manchete do Dia;Boa Leitura
 sex shop|Boutique|Boutique|Entre Nós;Meia-Noite;Segredo Nosso;Pele a Pele
-taxi|Transporte|Leva|Chega Já;Boa Corrida;Banco de Trás;Rota Boa
+taxi|Motorista|Leva|Chega Já;Boa Corrida;Banco de Trás;Rota Boa
 guincho|Guincho|Guincho|Me Leva;Puxa Já;Estrada Segura;Chegou Ajuda
 condominio|Condomínio|Condomínio|Jardim do Lago;Vista Alta;Parque das Figueiras;Portal do Sol
 gas de cozinha|Gás|Gás|Chama Azul;Fogo Aceso;Chama Já;Boa Chama

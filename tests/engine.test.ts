@@ -62,7 +62,7 @@ describe("desenho", () => {
   });
   it("o ponto fica no fim da última linha, não solto no ar", () => {
     for (const layout of ["horizontal", "stacked"] as const) for (const name of ["Barbearia do Seu Jorge", "Associação dos Moradores da Vila"]) {
-      const itens = (detail: "dot" | "none") => renderLogo({ ...spec, name, tagline: "", layout, detail, mark: { type: "none" }, accentWord: false }, kit, { pad: 0 }).items;
+      const itens = (detail: "dot" | "none") => renderLogo({ ...spec, name, font: "archivo-black", letterCase: "original", tracking: 0, tagline: "", layout, detail, mark: { type: "none" }, accentWord: false }, kit, { pad: 0 }).items;
       const sem = itens("none").filter((i) => i.parte === "nome"), com = itens("dot"), linhas = com.slice(0, sem.length), ponto = boxOf([com[sem.length]]), u = boxOf([linhas[linhas.length - 1]]);
       expect(sem.length, name).toBeGreaterThan(1); expect(ponto.x - (u.x + u.w), `${layout} ${name}`).toBeGreaterThan(0); expect(ponto.x - (u.x + u.w)).toBeLessThan(ponto.w);
     }

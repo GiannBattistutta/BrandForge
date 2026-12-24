@@ -14,7 +14,7 @@ const once = (k: string, f: () => Promise<void>) => {
 };
 const get = async (u: string) => { const r = await fetch(u); if (!r.ok) throw new Error(u); return r; };
 /** O número muda quando entram desenhos novos: senão quem já visitou fica com a lista antiga guardada. */
-export const loadIcons = () => once("icons", async () => { kit.icons = await (await get("/kit/icons.json?v=2")).json(); });
+export const loadIcons = () => once("icons", async () => { kit.icons = await (await get("/kit/icons.json?v=3")).json(); });
 export const loadFont = (id: string) => once(id, async () => {
   const [{ parseFont }, r] = await Promise.all([import("@/engine/kit"), get(`/fonts/${id}.woff`)]);
   kit.fonts.set(id, parseFont(await r.arrayBuffer()));

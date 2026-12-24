@@ -1,10 +1,10 @@
 import { contrast, ensureContrast, hexToOklch, oklch } from "./color";
 import { initials, pareceRegistro, rng } from "./marks";
-import { BALLS, matchIcons, noSentido } from "./search";
-import { nicheOf, semErro } from "./niches";
+import { BALLS, chamados, matchIcons, noSentido, palavras } from "./search";
+import { NICHES, nicheOf, semErro } from "./niches";
 import { lePedido } from "./pedido";
 import { SCRIPT_FONTS } from "./logo";
-import { HUES, purpose } from "./purposes";
+import { HUES, purpose, PURPOSES } from "./purposes";
 import { FONTS, STYLE_IDS, type LogoSpec, type StyleId } from "./types";
 
 export type Brief = {
@@ -17,7 +17,7 @@ export type Brief = {
 export const emptyBrief = (): Brief => ({ name: "", tagline: "", purpose: "loja", styles: [], colors: [], icons: [], avoid: [] });
 
 /** Símbolos que só se reconhecem com as linhas internas. */
-const NEEDS_LINES = new Set(["brain", "dog", "shield", "chat-circle", "tire", "steering-wheel", "atom"]);
+const NEEDS_LINES = new Set(["brain", "unha", "dog", "shield", "chat-circle", "tire", "steering-wheel", "atom"]);
 /** Desenhos abertos: pintados por dentro ou cheios, viram uma mancha. */
 const ONLY_LINE = new Set(["code", "infinity", "waves", "chart-line-up", "snowflake", "fingerprint", "wind"]);
 export const hash = (s: string) => [...s].reduce((h, c) => (Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0), 2166136261) % 9973;
@@ -37,19 +37,33 @@ const agua = ["turquesa", "azul"], verde = ["verde"], fogo = ["vermelho", "laran
 const NATURAL: Record<string, string[]> = {
   drop: agua, waves: agua, fish: agua, sailboat: agua, "swimming-pool": agua, snowflake: agua, ondas: agua, leaf: verde, plant: verde, tree: verde, "potted-plant": verde, "tree-evergreen": verde, avocado: verde, folhas: verde,
   fire: fogo, campfire: fogo, heart: amor, sun: solar, "sun-horizon": solar, orange: ["laranja"], "orange-slice": ["laranja"], carrot: ["laranja", "verde"], cherries: ["vermelho", "rosa"],
+  morango: ["vermelho", "rosa"], uva: ["roxo"], milho: ["amarelo", "laranja"], abacaxi: ["amarelo", "laranja"], abelha: ["amarelo", "laranja"], tubarao: agua, golfinho: agua, tartaruga: verde, cobra: verde, "beija-flor": ["verde", "turquesa"], tucano: ["amarelo", "laranja"], trigo: ["amarelo", "laranja"], acai: ["roxo"], cuia: verde, batom: amor,
 };
 /** Bicho, bebê, comida e fogo: recheados de verde ou azul, parecem estragados. */
-const DE_COR_QUENTE = new Set(["fire", "campfire", "sun", "sun-horizon", "carrot", "cookie", "coffee-bean", "coffee", "bread", "pizza", "cake", "baby", "dog", "cat", "shrimp", "chef-hat", "bowl-food", "bowl-steam", "cooking-pot", "fork-knife", "hamburger", "beer-stein", "crown", "crown-simple", "trophy", "heart", "star", "orange-slice"]);
+const DE_COR_QUENTE = new Set(["fire", "campfire", "sun", "sun-horizon", "carrot", "cookie", "coffee-bean", "coffee", "bread", "pizza", "cake", "baby", "dog", "cat", "shrimp", "chef-hat", "bowl-food", "bowl-steam", "cooking-pot", "fork-knife", "hamburger", "beer-stein", "crown", "crown-simple", "trophy", "heart", "star", "orange-slice", "cherries",
+  "leao", "lobo", "urso", "touro", "tigre", "raposa", "aguia", "coruja", "galo", "porco", "abelha", "unicornio", "coxinha", "pastel", "brigadeiro", "cupcake", "cachorro-quente", "espetinho", "batata-frita", "coxa-de-frango", "milho", "abacaxi", "morango", "vela", "trigo", "marmita", "tucano"]);
 /** Gato, cachorro e coelho amarelos com recheio tijolo parecem machucados: em amarelo saem de uma cor só. */
-const BICHO = new Set(["cat", "dog", "rabbit", "paw-print", "horse", "cow"]);
+const BICHO = new Set(["cat", "dog", "rabbit", "paw-print", "horse", "cow", "leao", "lobo", "urso", "touro", "tigre", "raposa", "aguia", "coruja", "galo", "porco", "elefante", "tubarao", "dinossauro", "unicornio", "tucano", "tartaruga", "cobra", "golfinho"]);
 const FRIAS = new Set(["verde", "turquesa", "azul", "roxo", "lilas"]);
 const pickIcon = (id: string, look: "fill" | "line" | "duo"): LogoSpec["mark"] => ({ type: "icon", id, look: ONLY_LINE.has(id) ? "line" : look === "fill" && NEEDS_LINES.has(id) ? "duo" : look });
 
+/** Aqui a finalidade já tem desenho próprio, e o ramo achado no nome é só assunto. */
+const TEM_CARA = new Set(["canal", "musica", "time", "evento", "escola"]);
 /** "Mãos Dadas" pede mãos, não oração: estes só aparecem para igreja. */
 const DE_FE = new Set(["hands-praying", "church", "cross"]);
+/** "Coração de Mãe" é um restaurante com nome de carinho, não um exame. */
+const DE_SAUDE = new Set(["heartbeat", "first-aid", "syringe", "stethoscope"]);
 
 /** O que o texto revela do ramo. Frase pronta da nossa lista ("feito à mão") não conta: não diz o que a pessoa faz. */
-export const pista = (x: { name: string; tagline: string; purpose: string; about?: string }) => `${purpose(x.purpose).tags.includes(x.tagline) ? "" : x.tagline} ${x.name} ${x.about ?? ""}`;
+export const pista = (x: { name: string; tagline: string; purpose: string; about?: string }) => `${purpose(x.purpose).tags.includes(x.tagline) ? "" : x.tagline} ${semSobrenome(x.name, x.purpose)} ${x.about ?? ""}`;
+
+/** Sobrenomes que também são desenho. */
+const SOBRENOME = /(?<!\p{L})(?:Coelho|Leão|Lobo|Pinheiro|Machado|Falcão|Gavião|Raposo|Galo|Serra|Castelo|Luz|Reis)(?!\p{L})/giu;
+/** O que vem antes de um nome de loja: "Barbearia Leão", "Bar do Lobo". Qualquer outra palavra antes é nome de gente. */
+const DE_NEGOCIO = new Set([...NICHES.flatMap((n) => [...n.words, ...n.tags]), ...PURPOSES.flatMap((p) => [...p.words, p.label]), ..."o a os as e do da dos das de grupo espaço cantinho super rei grande novo nova ponto auto moto clube esporte atlético distribuidora mercearia boutique studio estúdio ateliê instituto casa mundo reino toca família irmãos bar café vila rancho sítio fazenda bairro rua velho bravo".split(" ")].flatMap((w) => palavras(w)));
+for (const w of ["joao", "maria", "pedro", "jose", "antonio"]) DE_NEGOCIO.delete(w); // "São João" é ramo de festa
+/** "Camila Coelho" não quer um coelho no logo; "Pet Shop Coelho" quer. */
+export const semSobrenome = (nome: string, uso: string) => uso === "time" || uso === "pet" ? nome : nome.replace(SOBRENOME, (w, onde: number) => { const antes = palavras(nome.slice(0, onde)).at(-1); return uso !== "profissional" && uso !== "saude" && (!antes || DE_NEGOCIO.has(antes)) ? w : ""; });
 
 /** Claridade da cor principal contra o fundo, a partir da qual ela aparece bem. */
 export const MIN_COR = 1.8;
@@ -98,14 +112,23 @@ export function propose(brief: Brief, count = 12, round = 0): LogoSpec[] {
   const casal = p.id === "pessoal" && !niche && /^\S+ (?:e|&) \S+$/i.test(brief.name.trim());
   const geral = casal ? purpose("casal") : p;
   // Primeiro o que a pessoa pediu, depois o ramo dela, depois o que combina com as palavras.
-  const near = matchIcons(noSentido(dito, p.id), 8).filter((i) => p.id === "igreja" || !DE_FE.has(i)).slice(0, 6);
-  const ramo = niche?.icons ?? [];
-  const certos = [...new Set([...brief.icons, ...near.filter((i) => ramo.includes(i)), ...ramo.slice(0, 2), ...near.filter((i) => geral.icons.includes(i)), ...near.slice(0, niche ? 2 : 6), ...ramo])].filter((i) => !evita.has(i));
-  const resto = shuffle(geral.icons.filter((i) => !evita.has(i) && !certos.includes(i) && !(certos.some((w) => BALLS.has(w)) && BALLS.has(i))));
+  const near = matchIcons(noSentido(dito, p.id), 8).filter((i) => (p.id === "igreja" || !DE_FE.has(i)) && (p.id === "saude" || !DE_SAUDE.has(i) || niche?.icons.includes(i))).slice(0, 6);
+  // "Papo de Boteco" é um podcast: o copo do nome divide o lugar com o microfone.
+  const ramo = !niche ? [] : niche.purpose !== p.id && TEM_CARA.has(p.id) ? niche.icons.slice(0, 3).flatMap((x, i) => [x, p.icons[i]]) : niche.icons;
+  // "Barbearia Leão" quer ver um leão. Em nome de pessoa não vale: o doutor Coelho não quer um coelho na placa.
+  const nome = p.id === "profissional" || p.id === "saude" ? [] : chamados(noSentido(semSobrenome(brief.name, p.id), p.id)).filter((i) => p.id === "igreja" || !DE_FE.has(i)).slice(0, 2);
+  const doRamoJa = [...near.filter((i) => ramo.includes(i)), ...ramo.slice(0, 2)];
+  // O time dos Lobos não quer um leão no escudo: o bicho citado é a mascote, e os outros saem.
+  const mascotes = p.id === "pet" ? [] : [...lido.quer, ...chamados(`${semSobrenome(brief.name, p.id)} ${brief.about ?? ""}`)].filter((i) => BICHO.has(i));
+  const intruso = (i: string) => mascotes.length > 0 && BICHO.has(i) && !mascotes.includes(i);
+  const certos = [...new Set([...brief.icons, ...doRamoJa.slice(0, 1), ...nome, ...doRamoJa, ...near.filter((i) => geral.icons.includes(i)), ...near.slice(0, niche ? 2 : 6), ...ramo])].filter((i) => !evita.has(i) && !intruso(i));
+  const resto = shuffle(geral.icons.filter((i) => !evita.has(i) && !intruso(i) && !certos.includes(i) && !(certos.some((w) => BALLS.has(w)) && BALLS.has(i))));
   /** Com poucos símbolos certos, eles voltam com outra cara e só um em cada três vem do repertório geral. */
   const icone = (n: number) => {
     if (!resto.length || certos.length >= 4) return certos[(n + round * 2) % certos.length];
     if (certos.every((i) => geral.icons.includes(i))) { const xs = [...certos, ...resto]; return xs[(n + round * 5) % xs.length]; }
+    // Um só desenho certo se reveza com os gerais; senão a tela inteira vira o mesmo touro.
+    if (certos.length === 1) return n % 2 ? resto[((n >> 1) + round * 2) % resto.length] : certos[0];
     return n % 3 === 2 ? resto[(Math.floor(n / 3) + round * 2) % resto.length] : certos[(n - Math.floor(n / 3)) % certos.length];
   };
   const perto = (hs: number[]) => hs.map((h) => HUES.reduce((a, b) => (Math.abs(b.h - h) < Math.abs(a.h - h) && b.c > 0.1 ? b : a)).id).filter((c) => !semCor.has(c));
