@@ -4,7 +4,9 @@ export const plain = (s: string) => s.toLocaleLowerCase("pt-BR").normalize("NFD"
 const IRREGULAR: Record<string, string> = { paes: "pao", caes: "cao" };
 /** Singular sem acento: "corações" e "coração" viram a mesma palavra. */
 export const raiz = (w: string) => IRREGULAR[w] ?? (w.length < 4 ? w : w.replace(/(?:oes|aos)$/, "ao").replace(/([rz])es$/, "$1").replace(/ais$/, "al").replace(/eis$/, "el").replace(/ns$/, "m").replace(/([aeiou])s$/, "$1"));
-export const palavras = (s: string) => plain(s.replace(/\bfaç\S*/gi, " ")).split(/[^a-z0-9]+/).filter(Boolean).map(raiz);
+/** "LéoGamer77" e "MegaPizza" são duas palavras; "E.C." é "EC". */
+const separa = (s: string) => s.replace(/(?<=^|\s)((?:[A-Za-zÀ-ú]\.){2,})(?=\s|$)/g, (m) => m.replace(/\./g, "")).replace(/([a-zà-ú])(?=[A-ZÀ-Ú0-9])/g, "$1 ");
+export const palavras = (s: string) => plain(separa(s).replace(/\bfaç\S*/gi, " ")).split(/[^a-z0-9]+/).filter(Boolean).map(raiz);
 
 const conjunto = (s: string) => new Set(s.split(" ").map((w) => raiz(plain(w))));
 /** Palavras comuns em nome e frase de negócio, que não dizem o ramo. */
@@ -19,7 +21,7 @@ const index = Object.entries(tags as Record<string, string>).map(([id, t]) => [i
 /** Palavras que mudam de sentido conforme o uso: "Oficina do Saber" é escola, não mecânica. */
 const SO_EM: Record<string, string[]> = {
   oficina: ["loja"], shop: ["pet"], terra: ["ong", "escola"], design: ["profissional"], designer: ["profissional"], produto: ["app"],
-  fazenda: ["loja", "comida", "pet", "pessoal", "evento"], sitio: ["loja", "comida", "pet", "pessoal", "evento"], banho: ["loja"], obra: ["loja", "profissional"], tenis: ["time"], limpeza: ["loja"], feira: ["loja", "comida"], familia: ["pessoal", "ong", "igreja"], amor: ["casal", "pessoal"], paixao: ["casal"], comunidade: ["ong", "igreja"], canal: ["canal"], festa: ["evento", "comida"],
+  fazenda: ["loja", "comida", "pet", "pessoal", "evento"], sitio: ["loja", "comida", "pet", "pessoal", "evento"], banho: ["loja"], obra: ["loja", "profissional"], tenis: ["time"], limpeza: ["loja"], feira: ["loja", "comida"], familia: ["pessoal", "ong", "igreja"], amor: ["casal", "pessoal"], paixao: ["casal"], comunidade: ["ong", "igreja"], canal: ["canal"], festa: ["evento"], compra: [], cha: ["comida", "loja"], controle: ["canal", "time"], aluguel: ["app"], peca: ["escola", "saude"],
 };
 /** Tira do texto as palavras que enganariam a busca de símbolos nesta finalidade. */
 export const noSentido = (text: string, purpose?: string) => text.split(/(\s+)/).filter((w) => { const only = SO_EM[raiz(plain(w).replace(/[^a-z]/g, ""))]; return !only || !purpose || only.includes(purpose); }).join("");

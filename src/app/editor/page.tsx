@@ -188,7 +188,13 @@ export default function Editor() {
     if (n === undefined) return;
     e.preventDefault(); setTab(TABS[n][0]); document.getElementById(`t-${TABS[n][0]}`)?.focus();
   };
-  const doAsk = (t: string) => { const r = adjust(spec, t); const no = r.missed ? ` Não temos desenho de “${r.missed}”; procure um parecido em Símbolo.` : ""; if (r.did.length) { set(r.spec); setSaid(`Pronto: ${r.did.join(", ")}.${no}`); setAsk(""); } else if (no) setSaid(no.trim()); else setSaid("Não entendi esse pedido. Tente algo como “letra mais fina” ou “símbolo maior”."); };
+  const doAsk = (t: string) => {
+    const r = adjust(spec, t), extra = [r.aviso, r.missed && `Não temos desenho de “${r.missed}”; procure um parecido em Símbolo.`].filter(Boolean).join(" ");
+    if (r.did.length && !limpa(r.spec.name)) setSaid("Esse nome não tem letras que dê para desenhar.");
+    else if (r.did.length) { set(r.spec); setName(r.spec.name); setSaid(`Pronto: ${r.did.join(", ")}.${extra ? ` ${extra}` : ""}`); setAsk(""); }
+    else if (r.pede) { outro[r.pede](); setSaid(`Pronto: ${{ cores: "outras cores", letra: "outra letra", simbolo: "outro símbolo", formato: "outro formato" }[r.pede]}. Se não gostou, peça de novo.`); }
+    else setSaid(extra || "Não entendi esse pedido. Tente algo como “letra mais fina” ou “símbolo maior”.");
+  };
   const status = id ? { "": "Salvo na conta", salvando: "Salvando…", salvo: "Salvo na conta", falhou: "Ainda não salvou. Tentando de novo…", recusou: "Não salvou", saiu: "Entre para salvar" }[state] : "Salvo só neste aparelho";
 
   return <div className="editor">
@@ -205,7 +211,7 @@ export default function Editor() {
     <section className="painel" aria-label="Ajustes">
       <div className="abas" role="tablist" aria-label="Ajustes do logo" onKeyDown={irAba}>
         {TABS.map(([k, t, d]) => <button key={k} role="tab" id={`t-${k}`} aria-selected={tab === k} tabIndex={tab === k ? 0 : -1} aria-controls="ferr" onClick={() => setTab(k)}><svg viewBox="0 0 24 24" aria-hidden="true"><path fillRule="evenodd" d={d} /></svg>{t}</button>)}</div>
-      <div className="ferr" id="ferr" role="tabpanel" aria-labelledby={`t-${tab}`}>
+      <div key={tab} className="ferr" id="ferr" role="tabpanel" aria-labelledby={`t-${tab}`}>
         <div role="status" className={bad.length && view !== "teste" ? "aviso" : "sr"}>{bad.length > 0 && view !== "teste" && <><p>{avisoDeCor(bad)}</p><button className="bt mini" style={{ marginTop: ".5rem" }} onClick={() => { avisar.current = "Cores corrigidas. Agora:"; set(corrigirCores(spec)); document.getElementById(`t-${tab}`)?.focus(); }}>Corrigir cores</button></>}</div>
         {brand && <p className="aviso">A compra feita aqui vale para “{brand}”. Volte a esse nome para baixar. Para outro nome, crie um logo novo.</p>}
 
@@ -224,7 +230,7 @@ export default function Editor() {
           <div className="campo"><label htmlFor="e-t">Frase embaixo do nome</label><input id="e-t" value={spec.tagline} maxLength={60} autoComplete="off" onChange={(e) => set({ tagline: e.target.value }, "frase")} /><SemLetra t={spec.tagline} /></div>
           <Escolha titulo="Maiúsculas" op={[["original", "Como escrevi"], ["upper", "TUDO MAIÚSCULO"], ["lower", "tudo minúsculo"]]} v={spec.letterCase} on={(v) => set({ letterCase: v })} />
           <details className="dobra"><summary>Telefone e dados para o cartão</summary><div className="pilha">
-            <p className="suave pequeno">Vão no cartão, na assinatura e na etiqueta, não no logo. O que ficar vazio não aparece.</p>
+            <p className="suave pequeno">Vão no cartão, na assinatura e na etiqueta, não no logo. O site ou perfil sai também no post. O que ficar vazio não aparece.</p>
             {([["name", "Nome da pessoa", 40], ["role", "Cargo", 40], ["phone", "Telefone ou WhatsApp", 40], ["link", "Site ou perfil", 50], ["product", "Nome do produto, para a etiqueta", 30]] as const).map(([k, t, m]) => <div key={k} className="campo"><label htmlFor={`d-${k}`}>{t}</label><input id={`d-${k}`} autoComplete="off" maxLength={m} value={spec.contact?.[k] ?? ""} onFocus={() => setView("usos")} onChange={(e) => set({ contact: { ...spec.contact, [k]: e.target.value } }, `d${k}`)} /></div>)}
           </div></details>
           <details className="dobra"><summary>Mais ajustes</summary><div className="pilha">

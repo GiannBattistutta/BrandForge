@@ -2,7 +2,7 @@ import { covers } from "@/lib/plans";
 import { requireUser } from "@/server/auth";
 import { track } from "@/server/db";
 import { Fail, limit, route } from "@/server/http";
-import { buildZip, FILES, slug } from "@/server/files";
+import { buildZip, FILES, slug, caminho } from "@/server/files";
 import { getProject } from "@/server/projects";
 export const maxDuration = 60;
 /** O arquivo é redesenhado aqui, a partir da receita salva. O navegador nunca envia a arte. */
@@ -18,5 +18,5 @@ export const GET = route(async (req, { params }: { params: Promise<{ id: string 
   const f = FILES.find((x) => x.id === want);
   if (!f) throw new Fail(404, "Arquivo não encontrado.");
   if (!covers(p.tier, f.need)) throw new Fail(402, "Este arquivo faz parte de um pacote maior.");
-  return send(await f.make(p.spec), `${slug(p.spec.name)}-${f.path.split("/").pop()}`, f.type);
+  return send(await f.make(p.spec), `${slug(p.spec.name)}-${caminho(f, p.spec).split("/").pop()}`, f.type);
 });

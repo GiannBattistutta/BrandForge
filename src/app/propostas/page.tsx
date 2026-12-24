@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Logo } from "@/components/Logo";
 import { Passos } from "@/components/Passos";
 import { explain } from "@/engine/interview";
+import { lePedido } from "@/engine/pedido";
 import { propose, type Brief } from "@/engine/propose";
 import { descreve } from "@/engine/descreve";
 import { STYLES } from "@/engine/purposes";
@@ -25,6 +26,7 @@ export default function Propostas() {
     const a = local.get("answers"); if (a?.duels?.length && a.name === b?.name) setWhy(explain(a));
     setReady(true);
   }, []);
+  const faltou = useMemo(() => lePedido(brief?.about ?? "").faltou, [brief]);
   const list = useMemo(() => (brief ? Array.from({ length: round + 1 }, (_, r) => propose(brief, 12, r)).flat() : []), [brief, round]);
   if (!ready) return null;
   const pick = (s: LogoSpec) => nav.push(abrirNoEditor(s));
@@ -57,6 +59,7 @@ export default function Propostas() {
   return <div className="larga">
     <div className="cabeca"><Passos n={2} /><h1 ref={titulo} tabIndex={-1} style={{ outline: 0, boxShadow: "none" }}>Qual você mais gosta?</h1><p className="sr" role="status">{fala}</p>
       <p className="suave" style={{ maxWidth: "70ch" }}>{why || "Não precisa estar perfeito."} Depois você muda cor, letra e símbolo.</p>
+      {faltou && <p className="aviso">Ainda não temos desenho de {faltou}. Veja as opções com outro símbolo ou com as iniciais.</p>}
       <div className="linha"><Link href={why ? "/entrevista?mudar=1" : "/criar?mudar=1"} className="bt mini">{why ? "Mudar minhas respostas" : "Mudar nome ou estilo"}</Link>{aberta && <Link href={`/v/${aberta}`} className="bt mini">Ver votação{novo?.id === aberta ? ` (${novosEm(novo.novos)})` : ""}</Link>}</div></div>
     <ul className="grade dois">{show.map((s, i) => { const on = favs.some((f) => same(f, s)); return (
       <li key={`${only}${i}`} className="prop">

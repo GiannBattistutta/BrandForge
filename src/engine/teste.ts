@@ -9,7 +9,8 @@ export type Nota = "ok" | "cuidado" | "problema";
 export type Checagem = { id: "cores" | "daltonismo" | "cartao" | "celular" | "placa" | "bordado" | "registro"; titulo: string; nota: Nota; texto: string; conserto?: { rotulo: string; spec: LogoSpec } };
 
 /** Contraste mínimo: letra pequena, letra grande e símbolo. */
-const LETRA = 4.5, SIMBOLO = 1.8;
+export const LETRA = 4.5;
+const SIMBOLO = 1.8;
 const TELA = { w: 160, h: 56, minimo: 8 }, PLACA = { w: 200, h: 100, minimo: 10 }, BORDADO = { w: 90, h: 60, nome: 5, frase: 4 };
 /** Regra comum de sinalização: 1 cm de letra se lê bem a cerca de 1,2 m. */
 const METROS_POR_CM = 1.2;
@@ -25,7 +26,7 @@ const num = (v: number, casas = 1) => v.toLocaleString("pt-BR", { maximumFractio
 const falta = (v: number) => num(Math.floor(v * 10) / 10);
 
 /** O nome vai escrito sobre a própria cor na placa e no selo cheio; nos outros, sobre o fundo. */
-const sobreCor = (s: LogoSpec) => s.layout === "block" || (s.layout === "badge" && solid(s.shape));
+export const sobreCor = (s: LogoSpec) => s.layout === "block" || (s.layout === "badge" && solid(s.shape));
 /** Formas abstratas usam a cor dos detalhes direto no fundo. No desenho comum ela só preenche por dentro do contorno. */
 const detalheNoFundo = (s: LogoSpec) => s.mark.type === "geo" && s.layout !== "wordmark" && s.layout !== "block" && !solid(s.shape);
 /** As letras do símbolo, quando sozinhas num círculo parecem ©, ® ou ℗. */
@@ -101,7 +102,7 @@ export function testar(spec: LogoSpec, kit: Kit): Checagem[] {
 
 /** Menor largura em que tudo ainda se lê, no papel e na tela. Vai no guia. */
 export function tamanhoMinimo(spec: LogoSpec, kit: Kit) {
-  const de = (m: Medida) => { const cap = Math.min(m.nome, m.frase); return { mm: Math.ceil((CARTAO.minimo / cap) * m.w), px: Math.ceil(((TELA.minimo / cap) * m.w) / 10) * 10 }; };
+  const de = (m: Medida) => { const cap = Math.min(m.nome, m.frase); return { mm: Math.max(10, Math.ceil((CARTAO.minimo / cap) * m.w)), px: Math.max(40, Math.ceil(((TELA.minimo / cap) * m.w) / 10) * 10) }; };
   const inteiro = de(medir(spec, kit));
   return { ...inteiro, semFrase: spec.tagline ? de(medir({ ...spec, tagline: "" }, kit)) : null };
 }

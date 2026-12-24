@@ -2,8 +2,9 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Logo } from "@/components/Logo";
-import { BOTHERS, DUELS, FEELS, nextDuel, nextQuestion, progress, ranked, STEPS, tagIdeas, toBrief, understand, type Answers, type Duel } from "@/engine/interview";
+import { BOTHERS, DUELS, FEELS, nextDuel, nextQuestion, palpiteNome, progress, ranked, STEPS, tagIdeas, toBrief, understand, type Answers, type Duel } from "@/engine/interview";
 import { nameIdeas } from "@/engine/nomes";
+import { lePedido } from "@/engine/pedido";
 import { propose } from "@/engine/propose";
 import { HUES, PURPOSES, purpose, STYLES } from "@/engine/purposes";
 import type { LogoSpec, StyleId } from "@/engine/types";
@@ -53,7 +54,7 @@ export default function Entrevista() {
     visto.current = step;
     // Quem volta para corrigir encontra o que tinha escrito, em vez de um campo vazio.
     const dito = past.at(-1);
-    setText((q === "name" ? (a?.name ?? dito?.name) : q === "tagline" ? dito?.tagline : q === "about" ? contou.current : "") ?? "");
+    setText((q === "name" ? (a?.name ?? dito?.name ?? palpiteNome(a?.about ?? "")) : q === "tagline" ? dito?.tagline : q === "about" ? contou.current : "") ?? "");
     setMulti((q === "feel" ? (a?.feel ?? dito?.feel) : q === "colors" ? (a?.colors ?? dito?.colors) : null) ?? []); setErr(""); setIdeas(-1); scrollTo(0, 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step, !a]);
@@ -99,6 +100,7 @@ export default function Entrevista() {
     const sy = (["icone", "iniciais", "abstrato", "nome"] as const).map((k) => [k, propose({ ...base, styles: [top], colors: [color], symbol: k }, 1)[0]] as const);
     return { pair, a: mk(pair[0], color), b: mk(pair[1], color), sy, tie: ranked(a).slice(0, 2).map((s) => [s, mk(s, color)] as const) };
   }, [a]);
+  const faltou = useMemo(() => lePedido(a?.about ?? "").faltou, [a?.about]);
   if (!a || !q || !sample) return null;
   const duel = (pick: Duel["pick"]) => put({ duels: [...(a.duels ?? []), { a: sample.pair[0], b: sample.pair[1], pick }] });
   const card = (s: LogoSpec, l: string, on: () => void) => <button key={l} className="opcao" aria-label={l} onClick={on}><span className="quadro" style={{ background: s.colors.bg }}><Logo spec={s} decor /></span></button>;
@@ -137,7 +139,7 @@ export default function Entrevista() {
 
     {q === "tie" && <div className="pilha"><Titulo r={head}>Deu empate. Qual destes dois?</Titulo><div className="duelo">{sample.tie.map(([s, l]) => card(l, STYLES[s].label, () => put({ tie: s })))}</div><div><button className="bt mini" onClick={() => put({ tie: "tanto-faz" })}>Tanto faz</button></div></div>}
 
-    {q === "symbol" && <div className="pilha"><Titulo r={head}>Que tipo de símbolo?</Titulo><div className="duelo">{sample.sy.map(([k, l]) => <div key={k} className="pilha" style={{ gap: ".375rem" }}>{card(l, { icone: "Um desenho", iniciais: "As iniciais", abstrato: "Uma forma abstrata", nome: "Só o nome" }[k], () => put({ symbol: k }))}<span className="pequeno" aria-hidden="true">{{ icone: "Um desenho", iniciais: "As iniciais", abstrato: "Uma forma abstrata", nome: "Só o nome" }[k]}</span></div>)}</div><div><button className="bt mini" onClick={() => put({ symbol: "tanto-faz" })}>Não sei, me mostre de tudo</button></div></div>}
+    {q === "symbol" && <div className="pilha"><Titulo r={head}>Que tipo de símbolo?</Titulo>{faltou && <p className="aviso">Ainda não temos desenho de {faltou}. As iniciais ou outro desenho podem ficar bem no lugar.</p>}<div className="duelo">{sample.sy.map(([k, l]) => <div key={k} className="pilha" style={{ gap: ".375rem" }}>{card(l, { icone: "Um desenho", iniciais: "As iniciais", abstrato: "Uma forma abstrata", nome: "Só o nome" }[k], () => put({ symbol: k }))}<span className="pequeno" aria-hidden="true">{{ icone: "Um desenho", iniciais: "As iniciais", abstrato: "Uma forma abstrata", nome: "Só o nome" }[k]}</span></div>)}</div><div><button className="bt mini" onClick={() => put({ symbol: "tanto-faz" })}>Não sei, me mostre de tudo</button></div></div>}
 
     {q === "colors" && <div className="pilha"><Titulo r={head}>Alguma cor em mente?</Titulo><p className="suave">Escolha até três.</p>
       <div className="chips">{HUES.map((h) => <button key={h.id} className="chip" aria-pressed={multi.includes(h.id)} onClick={() => setMulti(multi.includes(h.id) ? multi.filter((x) => x !== h.id) : [...multi, h.id].slice(-3))}><span className="bolinha" aria-hidden="true" style={{ background: h.hex }} />{h.label}</button>)}</div>

@@ -91,11 +91,3 @@ export function daltonico(hex: string, tipo: "vermelho" | "verde") {
 }
 export const isDark = (hex: string) => luminance(hex) < 0.18;
 export const onColor = (bg: string, dark = "#16181d") => (contrast("#ffffff", bg) >= Math.min(3, contrast(dark, bg)) ? "#ffffff" : dark);
-/** Aproximação para conversa com gráfica; o perfil de cor real é definido por quem imprime. */
-export function toCmyk(hex: string) {
-  const { r, g, b } = hexToRgb(hex);
-  const [R, G, B] = [r / 255, g / 255, b / 255];
-  const k = 1 - Math.max(R, G, B);
-  if (k >= 0.999) return [0, 0, 0, 100];
-  return [(1 - R - k) / (1 - k), (1 - G - k) / (1 - k), (1 - B - k) / (1 - k), k].map((v) => Math.round(v * 100));
-}

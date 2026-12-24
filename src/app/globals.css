@@ -74,6 +74,8 @@ main { flex: 1; width: 100%; }
 /* logo como adesivo recortado */
 .logo { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; width: 100%; height: 100%; }
 .logo svg, .logo img { display: block; width: 100%; height: 100%; }
+/* O desenho encosta na borda do SVG: sem isto o navegador corta a suavização da última letra. */
+.logo svg { overflow: visible; }
 .logo img { object-fit: contain; }
 .logo.vazio { background: linear-gradient(90deg, transparent 20%, rgb(11 61 46 / .07) 50%, transparent 80%) 0 0/200% 100%; animation: passa 1.4s linear infinite; }
 @keyframes passa { to { background-position: -200% 0; } }
@@ -332,6 +334,7 @@ html:has(.guardados) { scroll-padding-bottom: 7rem; }
 .lado .pe > :first-child { white-space: normal; }
 /* Celular pequeno, ou letra aumentada: os botões cabem numa linha e o logo volta a ser a maior coisa da prévia. */
 @media (max-width: 359px) {
+  .abas button { font-size: .75rem; padding: 0; }
   .tela { padding: .625rem; }
   .troca button { padding: 0 .5rem; }
   .palco-pe { gap: .375rem; }

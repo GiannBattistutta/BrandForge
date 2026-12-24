@@ -18,6 +18,8 @@ function altura(kit: Kit, fontId: string, str: string, size: number) {
   // Minúscula com 1,3 de x lê como maiúscula: quase todas as palavras têm hastes que ajudam.
   return size * (str === str.toLocaleUpperCase("pt-BR") ? a[0] : Math.min(a[0], a[1] * 1.3));
 }
+/** As letras vêm sem o "Z" final. Pintar não muda nada, mas a máquina de corte e o CorelDRAW leem um risco aberto. */
+const fecha = (d: string) => d.replace(/([^Zz\s])\s*(?=M|$)/g, "$1Z");
 type Placed = { d: string; x: number; adv: number };
 
 /** `so` mede sem desenhar: quebrar linhas mede dezenas de pedaços, e montar as curvas de cada um travaria o celular. */
@@ -30,7 +32,7 @@ function glyphs(kit: Kit, fontId: string, str: string, size: number, tracking = 
   const list: Placed[] = [];
   gs.forEach((g, i) => {
     const adv = (g.advanceWidth ?? 0) * k;
-    if (!so) list.push({ d: g.getPath(x, 0, size).toPathData(2), x, adv });
+    if (!so) list.push({ d: fecha(g.getPath(x, 0, size).toPathData(2)), x, adv });
     x += adv + (i < gs.length - 1 ? font.getKerningValue(g, gs[i + 1]) * k + tracking * size : 0);
   });
   return { list, width: x };

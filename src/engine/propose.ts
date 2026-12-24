@@ -1,7 +1,8 @@
 import { contrast, ensureContrast, hexToOklch, oklch } from "./color";
 import { initials, pareceRegistro, rng } from "./marks";
 import { BALLS, matchIcons, noSentido } from "./search";
-import { nicheOf } from "./niches";
+import { nicheOf, semErro } from "./niches";
+import { lePedido } from "./pedido";
 import { SCRIPT_FONTS } from "./logo";
 import { HUES, purpose } from "./purposes";
 import { FONTS, STYLE_IDS, type LogoSpec, type StyleId } from "./types";
@@ -37,6 +38,11 @@ const NATURAL: Record<string, string[]> = {
   drop: agua, waves: agua, fish: agua, sailboat: agua, "swimming-pool": agua, snowflake: agua, ondas: agua, leaf: verde, plant: verde, tree: verde, "potted-plant": verde, "tree-evergreen": verde, avocado: verde, folhas: verde,
   fire: fogo, campfire: fogo, heart: amor, sun: solar, "sun-horizon": solar, orange: ["laranja"], "orange-slice": ["laranja"], carrot: ["laranja", "verde"], cherries: ["vermelho", "rosa"],
 };
+/** Bicho, bebê, comida e fogo: recheados de verde ou azul, parecem estragados. */
+const DE_COR_QUENTE = new Set(["fire", "campfire", "sun", "sun-horizon", "carrot", "cookie", "coffee-bean", "coffee", "bread", "pizza", "cake", "baby", "dog", "cat", "shrimp", "chef-hat", "bowl-food", "bowl-steam", "cooking-pot", "fork-knife", "hamburger", "beer-stein", "crown", "crown-simple", "trophy", "heart", "star", "orange-slice"]);
+/** Gato, cachorro e coelho amarelos com recheio tijolo parecem machucados: em amarelo saem de uma cor só. */
+const BICHO = new Set(["cat", "dog", "rabbit", "paw-print", "horse", "cow"]);
+const FRIAS = new Set(["verde", "turquesa", "azul", "roxo", "lilas"]);
 const pickIcon = (id: string, look: "fill" | "line" | "duo"): LogoSpec["mark"] => ({ type: "icon", id, look: ONLY_LINE.has(id) ? "line" : look === "fill" && NEEDS_LINES.has(id) ? "duo" : look });
 
 /** "Mãos Dadas" pede mãos, não oração: estes só aparecem para igreja. */
@@ -49,21 +55,30 @@ export const pista = (x: { name: string; tagline: string; purpose: string; about
 export const MIN_COR = 1.8;
 
 /** `calma`: a segunda cor pinta uma área grande, então fica vizinha da primeira. */
-export function palette(color: string, style: StyleId, R: () => number, dark = false, calma = false): LogoSpec["colors"] {
+export function palette(color: string, style: StyleId, R: () => number, dark = false, calma = false, par?: string, tom?: "claro" | "escuro"): LogoSpec["colors"] {
   const named = HUES.find((x) => x.id === color);
   const base = named ? { h: named.h, c: named.c } : hexToOklch(color);
   const r = RECIPE[style];
   const chroma = Math.max(named?.id === "laranja" && !dark ? 0.13 : 0, Math.min(0.22, base.c * r.c));
-  const light = named?.id === "amarelo" ? 0.8 : named?.id === "preto" ? 0.25 : Math.max(dark ? 0 : named?.min ?? 0, r.l + (R() - 0.5) * 0.08);
-  const shift = (calma ? [25, -30, 45, -40] : [25, -30, 150, 180, 45])[Math.floor(R() * (calma ? 4 : 5))];
+  // "Azul marinho" e "rosa bebê": o tom pedido vale no fundo claro. No escuro a cor precisa clarear de qualquer jeito.
+  const light = tom && named && !dark && named.id !== "preto" ? (tom === "escuro" ? Math.min(0.34, named.l ?? 1) : named.id === "amarelo" ? 0.86 : 0.74) : named?.l ? (dark && named.l < 0.5 ? 0.62 : named.l) : named?.id === "amarelo" ? 0.8 : named?.id === "preto" ? 0.25 : Math.max(dark ? 0 : named?.min ?? 0, r.l + (R() - 0.5) * 0.08);
+  const sorte = R(), quente = base.h > 5 && base.h < 100 && base.c > 0.03;
+  // Vermelho com rosa vira chama cor-de-rosa e amarelo com azul vira comida azul: no recheio, cor quente fica com quente.
+  const shift = calma ? (quente ? [25, 45, 35, 25] : [25, -30, 45, -40])[Math.floor(sorte * 4)] : [25, -30, 150, 180, 45][Math.floor(sorte * 5)];
   const neutral = base.c < 0.03;
   const bg = dark ? oklch(0.21, Math.min(chroma, base.h > 30 && base.h < 125 ? 0.018 : 0.045), base.h) : "#ffffff";
   // Cor exata digitada pela pessoa é respeitada; só as sugeridas são ajustadas.
-  const primary = named ? ensureContrast(oklch(dark ? Math.max(0.68, light) : light, chroma, base.h), bg, named.id === "amarelo" ? MIN_COR : 3) : color;
+  const primary = named ? ensureContrast(oklch(dark ? Math.max(named.id === "vermelho" ? 0.6 : 0.68, light) : light, dark && named.id === "vermelho" ? 0.21 : chroma, base.h), bg, named.id === "amarelo" || tom === "claro" ? MIN_COR : 3) : color;
   let ah = (base.h + shift + 360) % 360, al = dark ? 0.78 : light > 0.55 ? 0.44 : 0.72;
   // Amarelo e laranja escuros viram oliva e marrom: ficam claros ou dão lugar à cor oposta.
   if (al < 0.6 && ah > 40 && ah < 125) { if (light < 0.7) al = 0.8; else ah = (base.h + 180) % 360; }
-  const accent = neutral ? oklch(0.68, 0.17, 45) : oklch(al, Math.max(0.1, chroma * 0.9), ah);
+  // A segunda cor pedida vale mais do que a que a gente inventaria. Quem só pediu preto não quer laranja.
+  const seg = par === undefined ? undefined : HUES.find((x) => x.id === par);
+  const accent = seg ? ensureContrast(oklch(seg.l && seg.l > 0.5 ? seg.l : seg.id === "amarelo" ? 0.8 : seg.id === "preto" ? (dark ? 0.8 : 0.25) : dark ? 0.74 : Math.max(seg.min ?? 0, 0.55), seg.c * (seg.c > 0.1 ? 0.95 : 1), seg.h), bg, MIN_COR)
+    // Dourado, bege e vinho pedem vizinhos de verdade: azul e verde sorteados ao lado deles parecem engano.
+    : named?.id === "vinho" ? oklch(0.72, 0.1, 82) : named?.id === "dourado" ? (dark ? oklch(0.88, 0.05, 85) : oklch(0.42, 0.07, 50)) : named?.id === "bege" ? (dark ? oklch(0.7, 0.1, 80) : oklch(0.42, 0.07, 50))
+    : neutral ? (par === "" ? oklch(dark ? 0.75 : 0.62, 0.005, base.h) : oklch(0.68, 0.17, 45))
+    : calma && quente && base.h > 75 && base.c > 0.12 ? oklch(dark ? 0.66 : 0.52, 0.17, 35) : oklch(al, Math.max(0.1, chroma * 0.9), ah);
   const text = dark ? "#ffffff" : R() > 0.45 && contrast(primary, bg) >= 4.5 ? primary : oklch(0.25, Math.min(0.07, chroma * 0.5), base.h);
   return { primary, accent, text, bg };
 }
@@ -73,8 +88,9 @@ export function propose(brief: Brief, count = 12, round = 0): LogoSpec[] {
   const p = purpose(brief.purpose);
   const R = rng(hash(brief.name + brief.purpose) + 101 + round * 977);
   const shuffle = <T,>(xs: readonly T[]) => [...xs].map((x) => [R(), x] as const).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
-  const dito = pista(brief);
-  const niche = nicheOf(dito, p.id);
+  const lido = lePedido(brief.about ?? ""), evita = lido.semDesenho, semCor = new Set(lido.semCor);
+  const dito0 = pista({ ...brief, about: lido.limpo }), n0 = nicheOf(dito0, p.id), dito = n0 || !lido.limpo ? dito0 : pista({ ...brief, about: semErro(lido.limpo) });
+  const niche = n0 ?? nicheOf(dito, p.id);
   const usual = niche?.purpose === p.id && niche.styles ? niche.styles : p.styles;
   const styles = brief.styles.length ? brief.styles : usual;
   const others = usual.filter((s) => !styles.includes(s));
@@ -84,15 +100,19 @@ export function propose(brief: Brief, count = 12, round = 0): LogoSpec[] {
   // Primeiro o que a pessoa pediu, depois o ramo dela, depois o que combina com as palavras.
   const near = matchIcons(noSentido(dito, p.id), 8).filter((i) => p.id === "igreja" || !DE_FE.has(i)).slice(0, 6);
   const ramo = niche?.icons ?? [];
-  const certos = [...new Set([...brief.icons, ...near.filter((i) => ramo.includes(i)), ...ramo.slice(0, 2), ...near.filter((i) => geral.icons.includes(i)), ...near.slice(0, niche ? 2 : 6), ...ramo])];
-  const resto = shuffle(geral.icons.filter((i) => !certos.includes(i) && !(certos.some((w) => BALLS.has(w)) && BALLS.has(i))));
+  const certos = [...new Set([...brief.icons, ...near.filter((i) => ramo.includes(i)), ...ramo.slice(0, 2), ...near.filter((i) => geral.icons.includes(i)), ...near.slice(0, niche ? 2 : 6), ...ramo])].filter((i) => !evita.has(i));
+  const resto = shuffle(geral.icons.filter((i) => !evita.has(i) && !certos.includes(i) && !(certos.some((w) => BALLS.has(w)) && BALLS.has(i))));
   /** Com poucos símbolos certos, eles voltam com outra cara e só um em cada três vem do repertório geral. */
   const icone = (n: number) => {
     if (!resto.length || certos.length >= 4) return certos[(n + round * 2) % certos.length];
     if (certos.every((i) => geral.icons.includes(i))) { const xs = [...certos, ...resto]; return xs[(n + round * 5) % xs.length]; }
     return n % 3 === 2 ? resto[(Math.floor(n / 3) + round * 2) % resto.length] : certos[(n - Math.floor(n / 3)) % certos.length];
   };
-  const colors = brief.colors.length ? brief.colors : shuffle((niche?.hues ?? geral.hues).map((h) => HUES.reduce((a, b) => (Math.abs(b.h - h) < Math.abs(a.h - h) && b.c > 0.1 ? b : a)).id));
+  const perto = (hs: number[]) => hs.map((h) => HUES.reduce((a, b) => (Math.abs(b.h - h) < Math.abs(a.h - h) && b.c > 0.1 ? b : a)).id).filter((c) => !semCor.has(c));
+  const doRamo = perto(niche?.hues ?? geral.hues), geralHues = perto(geral.hues);
+  const colors = brief.colors.length ? brief.colors : shuffle(doRamo.length > 1 ? doRamo : [...new Set([...doRamo, ...geralHues, ...["azul", "verde"].filter((c) => !semCor.has(c))])]);
+  /** Cor recusada também não entra no detalhe: tenta outra combinação. */
+  const foraDaPaleta = (hex: string) => { const o = hexToOklch(hex); return o.c > 0.05 && [...semCor].some((c) => { const h = HUES.find((x) => x.id === c); return h && h.c > 0.1 && Math.abs(((o.h - h.h + 540) % 360) - 180) < 24; }); };
   const geos = shuffle(geral.geos);
   const conhece = certos.length > 0, letras = initials(brief.name);
   const fontPool = Object.fromEntries(STYLE_IDS.map((s) => [s, shuffle(FONTS.filter((f) => f.mood.includes(s)).map((f) => f.id))])) as Record<StyleId, string[]>;
@@ -103,7 +123,8 @@ export function propose(brief: Brief, count = 12, round = 0): LogoSpec[] {
       // Quem não disse a profissão recebe mais letra do que desenho: um símbolo qualquer afirmaria a profissão errada.
       : p.id === "profissional" && !conhece ? ["iniciais", "nome", "icone", "iniciais", "abstrato", "nome"]
       : conhece || p.id === "pet" ? ["icone", "icone", "iniciais", "icone", "icone", "nome"]
-      : ["icone", "abstrato", "icone", "iniciais", "icone", "nome"];
+      : p.id === "app" || p.id === "casal" || casal ? ["icone", "abstrato", "icone", "iniciais", "icone", "nome"]
+      : ["icone", "icone", "iniciais", "icone", "abstrato", "nome"];
   const allowed = kinds.filter((k) => !brief.avoid.includes(k));
   const kindList = allowed.length ? allowed : (["nome"] as const);
   let iconAt = 0, geoAt = round * 2, nomeAt = round, claraAt = round, escuraAt = round + 1;
@@ -136,13 +157,20 @@ export function propose(brief: Brief, count = 12, round = 0): LogoSpec[] {
     let color = colors[(at + Math.floor(at / colors.length)) % colors.length];
     // Água vermelha e coração verde parecem erro: sem pedido de cor, o símbolo puxa a cor dele em metade das vezes.
     const natural = !brief.colors.length && out.length % 2 === 0 && (mark.type === "icon" ? NATURAL[mark.id] : mark.type === "geo" ? NATURAL[mark.kind] : undefined);
-    if (natural) color = natural.find((c) => colors.includes(c)) ?? natural[0];
+    if (natural) color = natural.find((c) => colors.includes(c)) ?? natural.find((c) => !semCor.has(c)) ?? color;
     const nomeSo = layout === "wordmark", enfeites = nomeSo ? [...new Set(r.details)] : r.details;
+    if (mark.type === "icon" && mark.look === "duo" && ((FRIAS.has(color) && DE_COR_QUENTE.has(mark.id)) || (color === "amarelo" && BICHO.has(mark.id)))) mark.look = NEEDS_LINES.has(mark.id) ? "line" : "fill";
+    if (mark.type === "icon" && mark.id === "fork-knife") mark.look = "fill";
     let detail: LogoSpec["detail"] = nomeSo ? enfeites[(nomeAt >> 1) % enfeites.length] : layout === "stacked" || layout === "horizontal" ? (brief.tagline ? "none" : r.details[Math.floor(R() * r.details.length)]) : "none";
     if (detail === "bars" && nomeSo && !brief.tagline) detail = "none";
-    let colors_ = palette(color, style, R, dark, mark.type === "geo" || (mark.type === "icon" && mark.look === "duo"));
+    // Duas cores pedidas aparecem juntas; uma só em preto ou cinza não ganha laranja de presente.
+    const par = brief.colors.length > 1 ? brief.colors.filter((c) => c !== color)[Math.floor(at / 2) % (brief.colors.length - 1)] : brief.colors.length === 1 ? "" : undefined;
+    const pinta = () => palette(color, style, R, dark, mark.type === "geo" || (mark.type === "icon" && mark.look === "duo"), par, lido.tons[color]);
+    let colors_ = pinta();
+    for (let k = 0; semCor.size && k < 8 && foraDaPaleta(colors_.accent); k++) colors_ = pinta();
+    if (semCor.size && foraDaPaleta(colors_.accent)) colors_ = { ...colors_, accent: colors_.primary };
     // Amarelo solto no branco some: ganha uma forma por trás ou vai para o fundo escuro.
-    if (color === "amarelo" && !dark && layout !== "badge" && layout !== "block") { if (mark.type === "geo") colors_ = palette(color, style, R, true, true); else if (mark.type === "icon" && (shape === "none" || shape === "ring")) shape = "circle"; }
+    if (color === "amarelo" && !dark && layout !== "badge" && layout !== "block") { if (mark.type === "geo") colors_ = palette(color, style, R, true, true, par); else if (mark.type === "icon" && (shape === "none" || shape === "ring")) shape = "circle"; }
     // Frase pequena em branco sobre a cor pede uma cor mais fechada. No laranja, a tinta é que escurece.
     if (!dark && brief.tagline && !brief.colors.some((c) => c.startsWith("#")) && color !== "amarelo" && color !== "laranja" && (layout === "block" || (layout === "badge" && shape !== "ring"))) colors_ = { ...colors_, primary: ensureContrast(colors_.primary, "#ffffff", 4.5) };
     const spec: LogoSpec = {

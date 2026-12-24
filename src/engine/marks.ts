@@ -151,14 +151,29 @@ const SHAPE_PATH: Record<LogoSpec["shape"], { d: string; k: number; cy: number }
 };
 export const solid = (s: LogoSpec["shape"]) => s !== "none" && s !== "ring";
 
-const LIGA = new Set(["de", "da", "do", "das", "dos", "e", "o", "a", "&"]);
+const LIGA = new Set(["de", "da", "do", "das", "dos", "e", "o", "a", "&", "em", "no", "na", "nos", "nas", "com", "por", "para", "pra", "ao"]);
 const GENERICA = new Set("os as com para studio estúdio estudio salão salao espaço espaco ateliê atelie atelier loja clínica clinica restaurante pet shop petshop dr dra doutor doutora barbearia pizzaria padaria confeitaria doceria lanchonete bar café oficina escola curso igreja comunidade ministério banda canal dj mc time associação instituto projeto grupo família casa".split(" "));
+/** Pares que viram palavra, sigla de facção ou palavrão: "Navalha de Ouro" não pode ser "NO". */
+const RUIM = new Set("CU NO NA DE DA DO OS AS EU TU SE ME TE OU UM EM AO AI UI CV KK SS PT".split(" "));
+const minus = (x: string) => x.toLocaleLowerCase("pt-BR");
 export const initials = (name: string) => {
-  const todas = limpa(name).split(/[\s\-_.]+/).filter((x) => x && !LIGA.has(x.toLocaleLowerCase("pt-BR")));
+  // "E.C. Vila" e "J.R. Elétrica": a sigla com pontos é uma palavra só.
+  const limpo = limpa(name).replace(/(?:(?<=^|\s)|(?<=\.))([A-ZÀ-Ú])\.\s?(?=[A-ZÀ-Ú]\.)/g, "$1").replace(/(?<=^|\s)([A-ZÀ-Ú]{2,3})\./g, "$1");
+  // "TecCell" é TC, "LéoGamer77" é LG.
+  const todas = limpo.replace(/([a-zà-ú])(?=[A-ZÀ-Ú])/g, "$1 ").split(/[\s\-_.]+/).filter((x) => x && !LIGA.has(minus(x)));
+  const cap = (x = "") => ([...x].find((c) => /[\p{L}\d]/u.test(c)) ?? "").toLocaleUpperCase("pt-BR");
+  // Quem abre com a própria sigla ("JM Transportes", "W&G Advogados") já escolheu as iniciais.
+  const abre = todas[0] ?? "";
+  if (todas.length > 1 && /^[A-ZÀ-Ú](?:&?[A-ZÀ-Ú]){1,2}$/.test(abre) && !GENERICA.has(minus(abre)) && abre !== "SOS" && (/&/.test(abre) || !/[AEIOU]/.test(abre.normalize("NFD")) || todas.slice(1).some((x) => /[a-zà-ú]/.test(x)))) return abre;
   // "Studio Aline Prado" é AP, não SA. A palavra genérica só sai quando sobram duas.
-  const proprias = todas.filter((x) => !GENERICA.has(x.toLocaleLowerCase("pt-BR"))), w = proprias.length >= 2 ? proprias : todas;
-  const duas = (([...(w[0] ?? name)][0] ?? "") + ([...(w[1] ?? "")][0] ?? "")).toLocaleUpperCase("pt-BR");
-  return duas === "CU" ? "C" : duas;
+  const proprias = todas.filter((x) => !GENERICA.has(minus(x)) && /^\p{L}/u.test(x)), w = proprias.length >= 2 ? proprias : todas;
+  // "Boteco 27" é B27; de "Bazar 1,99" só o B faz sentido.
+  if (w[1] && /^\d/.test(w[1])) return cap(w[0]) + (/^\d{1,2}$/.test(w[1]) ? w[1] : "");
+  const par = (a?: string, b?: string) => cap(a) + cap(b);
+  const ruim = (x: string) => RUIM.has(x.normalize("NFD").replace(/[\u0300-\u036f]/g, "")), opcoes = [par(w[0], w[1]), w[2] && par(w[0], w[2]), par(todas[0], todas[1])].filter((x): x is string => !!x);
+  const certo = opcoes.find((x) => !ruim(x)); if (certo) return certo;
+  // Sem par melhor: em nome de gente ("Ana Souza") as iniciais ficam, porque são dela; só três nunca saem. "Navalha de Ouro" não é gente, e "NO" se lê "no".
+  return opcoes[0]?.length === 2 && !/^(?:CU|SS|KK)$/.test(opcoes[0].normalize("NFD").replace(/[\u0300-\u036f]/g, "")) && !/(?<!\p{L})(?:de|da|do|e)(?!\p{L})/iu.test(name) ? opcoes[0] : cap(w[0] ?? name);
 };
 /** Uma letra só dentro de um anel vira ©, ® ou ℗ aos olhos de quem vê. */
 export const pareceRegistro = (letras: string, shape: LogoSpec["shape"]) => /^[CRP]$/i.test(letras.trim()) && (shape === "ring" || shape === "circle");

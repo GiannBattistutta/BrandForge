@@ -1,7 +1,9 @@
 import { plain, matchIcons, noSentido } from "./search";
 import { emptyBrief, type Brief } from "./propose";
 import { HUES, PURPOSES, purpose, STYLES } from "./purposes";
-import { nicheOf } from "./niches";
+import { nicheOf, semErro } from "./niches";
+import { lePedido, palpiteNome, semCorNoFim } from "./pedido";
+export { palpiteNome };
 import { limpa } from "./text";
 import { STYLE_IDS, type StyleId } from "./types";
 
@@ -150,25 +152,33 @@ function achaNome(text: string): string {
 }
 /** Entende o texto livre por palavras-chave. Usado quando a IA não está configurada ou falha. */
 export function understand(text: string): Answers {
-  const t = ` ${plain(text)} `, out: Answers = { about: text };
-  const has = (w: string) => { const p = plain(w); return p.length <= 4 ? new RegExp(`[^a-z]${p.trim()}s?[^a-z]`).test(t) : t.includes(p); };
-  const hits = PURPOSES.map((p) => [p.id, p.words.filter(has).length] as const)
+  const lido = lePedido(text), out: Answers = { about: text }; let t = ` ${lido.limpo} `;
+  // Começo de palavra: "oração" e "coração" não falam de ração.
+  const has = (w: string) => { const p = plain(w).trim(); return new RegExp(p.length <= 4 ? `[^a-z]${p}s?[^a-z]` : `[^a-z]${p}`).test(t); };
+  const conta = () => PURPOSES.map((p) => [p.id, p.words.filter(has).length] as const)
     // "Loja" e "vendo" aparecem em quase todo negócio: só valem se nada mais específico aparecer.
     .sort((a, b) => Number(a[0] === "loja") * Number(b[1] > 0) - Number(b[0] === "loja") * Number(a[1] > 0) || b[1] - a[1]);
-  const niche = nicheOf(text);
+  // O ramo dito fora do nome ganha do nome: "igreja Nova Aliança" não é joalheria e a sapataria Pé Direito não é advocacia.
+  // "Família Souza" e "chá da Bia" ficam: ali a palavra minúscula do começo diz o que é.
+  const palpite = palpiteNome(text), inteiro = t, dito = plain(achaNome(text) || (/^[A-ZÀ-Ú]/.test(palpite) && /[a-zà-ú]/.test(text) ? palpite : "")).trim();
+  let hits = conta(), niche: ReturnType<typeof nicheOf>;
+  if (dito.length > 2 && t.includes(dito)) { t = t.replace(dito, " , "); hits = conta(); niche = nicheOf(t); if (!niche && !(hits[0][1] > 0 && hits[0][0] !== "loja")) t = inteiro; }
+  if (t === inteiro) { hits = conta(); niche = nicheOf(t); }
+  // Nada reconhecido: tenta de novo perdoando erro de digitação.
+  if (!niche && !(hits[0][1] > 0)) { t = semErro(t); hits = conta(); niche = nicheOf(t); }
   if (niche) out.purpose = niche.purpose;
   else if (hits[0][1] > 0) out.purpose = hits[0][0];
-  const name = achaNome(text);
+  const name = semCorNoFim(achaNome(text), text);
   if (name) out.name = name;
-  const colors = HUES.filter((h) => new RegExp(`[^a-z]${plain(h.label).slice(0, -1)}(?:o|a|os|as|e|es|l|is|m|ns)[^a-z]`).test(t)).map((h) => h.id);
+  const colors = lido.cores;
   if (colors.length) out.colors = colors.slice(0, 3);
   const feel = STYLE_IDS.filter((s) => STYLE_WORDS[s].some(has)).map((s) => STYLE_FEEL[s]);
   if (feel.length) out.feel = feel.slice(0, 2);
-  if (/so (?:o|com o)? ?(?:nome|letras)|sem (?:simbolo|desenho|icone)/.test(t)) out.symbol = "nome";
-  const clear = noSentido(text, out.purpose);
+  if (/so (?:o|com o)? ?(?:nome|letras)|sem (?:simbolo|desenho|icone)/.test(` ${plain(text)} `)) out.symbol = "nome";
+  const clear = noSentido(t, out.purpose);
   // O símbolo do ramo vem antes do que só combina com uma palavra solta.
   const perto = matchIcons(clear, 5), ramo = niche?.icons ?? [];
-  const icons = [...new Set([...perto.filter((i) => ramo.includes(i)), ...ramo.slice(0, 2), ...perto.slice(0, niche ? 2 : 5), ...ramo])].slice(0, 5);
+  const icons = [...new Set([...lido.quer, ...perto.filter((i) => ramo.includes(i)), ...ramo.slice(0, 2), ...perto.slice(0, niche ? 2 : 5), ...ramo])].filter((i) => !lido.semDesenho.has(i)).slice(0, 5);
   if (icons.length) out.icons = icons;
   return out;
 }

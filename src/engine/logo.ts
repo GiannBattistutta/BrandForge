@@ -14,6 +14,9 @@ export const cased = (s: string, c: LogoSpec["letterCase"]) =>
 
 /** Divide em linhas equilibradas quando o texto passa da largura. Mede a letra de verdade: 12 letras largas
  *  ocupam o dobro de 12 letras estreitas. */
+const PENDE = /\s(?:de|da|do|das|dos|e|em|no|na|com|para|&)$/i;
+/** "Studio Ana / Beatriz" parte o nome da pessoa: a palavra do ramo fica sozinha em cima. */
+const ABRE = /^(?:studio|estúdio|espaço|ateliê|academia|clínica|colégio|escola|escolinha|paróquia|igreja|instituto|barbearia|farmácia|loja|salão)\s+\S/i;
 export function quebra(texto: string, larg: (s: string) => number, max: number): string[] {
   const w = texto.split(" "), total = larg(texto);
   if (total <= max || w.length < 2) return [texto];
@@ -23,7 +26,8 @@ export function quebra(texto: string, larg: (s: string) => number, max: number):
       if (acc.length === n - 1) {
         const lines = [...acc, w.slice(start).join(" ")];
         // Linha de uma ou duas letras ("de", "Já") fica órfã: só vale se o ganho for grande.
-        const m = Math.max(...lines.map(larg)) + (lines.some((l) => l.length <= 3) ? max * 0.5 : 0);
+        // "Casa do / Construtor" deixa o "do" pendurado: a ligação desce junto com a palavra dela.
+        const m = Math.max(...lines.map(larg)) + (lines.some((l) => l.length <= 3) ? max * 0.5 : 0) + (lines.slice(0, -1).some((l) => PENDE.test(l)) ? max * 0.35 : 0) + (n === 2 && ABRE.test(lines[0]) ? max * 0.3 : 0);
         if (m < score) { score = m; best = lines; }
         return;
       }
@@ -42,7 +46,7 @@ export function variantColors(c: LogoSpec["colors"], v: Variant): LogoSpec["colo
   if (v === "white") return { primary: "#ffffff", accent: "#ffffff", text: "#ffffff", bg: "#000000" };
   if (v === "dark") {
     // Branco sobre vinho, em papel branco, vira vinho; preto sobre amarelo, no escuro, vira amarelo. Só escurecer o branco daria cinza.
-    const claro = isDark(c.bg), some = (h: string) => contrast(h, claro ? "#ffffff" : "#1c1c1c") < 1.8 && hexToOklch(h).c < 0.03;
+    const claro = isDark(c.bg) || (contrast(c.text, "#ffffff") < 1.8 && contrast(c.bg, "#ffffff") >= 1.8), some = (h: string) => contrast(h, claro ? "#ffffff" : "#1c1c1c") < 1.8 && hexToOklch(h).c < 0.03;
     const base = some(c.primary) ? c.bg : c.primary, p = hexToOklch(base), bg = claro ? "#ffffff" : oklch(0.22, Math.min(p.c, 0.06), p.h);
     const primary = ensureContrast(base, bg, 3), q = hexToOklch(primary);
     return { bg, text: claro ? oklch(0.25, Math.min(p.c, 0.07), p.h) : "#ffffff", primary, accent: some(c.accent) ? oklch(claro === q.l > 0.6 ? 0.45 : claro ? 0.74 : 0.7, Math.min(q.c, 0.12), q.h) : ensureContrast(c.accent, bg, 3) };

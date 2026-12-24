@@ -187,7 +187,23 @@ adocao de pets|Lar|Adota|Leva pra Casa;Lar de Patas;Meu Novo Amigo;Segunda Chanc
 familia|Família|Família|Casa Cheia;Mesa Grande;Raiz Forte;Nossa Gente
 clube do livro|Clube|Lê|Página 50;Clube da Estante;Mais um Capítulo;Café e Capítulo
 viagem em familia|Família|na Estrada|Mala Cheia;Férias da Turma;Rumo ao Mar;Todos no Carro
-grupo de amigos|Turma|e Amigos|Turma da Resenha;Os de Sempre;Churrasco de Sexta;Mesa do Fundo`;
+grupo de amigos|Turma|e Amigos|Turma da Resenha;Os de Sempre;Churrasco de Sexta;Mesa do Fundo
+dedetizadora|Controle|Dedetização|Xô Bicho;Zero Inseto;Bicho Fora;Lar em Paz
+banca de jornal|Banca|Banca|Primeira Página;Banca da Praça;Manchete do Dia;Boa Leitura
+sex shop|Boutique|Boutique|Entre Nós;Meia-Noite;Segredo Nosso;Pele a Pele
+taxi|Transporte|Leva|Chega Já;Boa Corrida;Banco de Trás;Rota Boa
+guincho|Guincho|Guincho|Me Leva;Puxa Já;Estrada Segura;Chegou Ajuda
+condominio|Condomínio|Condomínio|Jardim do Lago;Vista Alta;Parque das Figueiras;Portal do Sol
+gas de cozinha|Gás|Gás|Chama Azul;Fogo Aceso;Chama Já;Boa Chama
+distribuidora|Distribuidora|Distribuidora|Tem no Estoque;Carga Cheia;Caixa Fechada;Bom Estoque
+poco artesiano|Poços|Poços|Água Funda;Fonte Boa;Nascente;Veio d'Água
+discord|Servidor|Online|Sala de Estar;Todo Mundo On;Canal Aberto;Lobby
+cha de panela|Chá|Casa Nova|Panela Nova;Casa Nova;Chave e Chá;Lar Doce Lar
+bodas||Sim|Ainda Sim;Mais Um Sim;Nós Dois;Até Aqui
+espirita|Centro|Fraterno|Luz e Caridade;Caminho de Luz;Casa Fraterna;Boa Semente
+umbanda|Casa|de Fé|Casa de Luz;Folha e Fé;Mar e Mata;Raiz de Fé
+gremio estudantil|Chapa|em Ação|Voz da Turma;Fala Estudante;Chapa Nova;Nossa Vez
+republica de estudante|República|República|Os do Terceiro Andar;Casa sem Lei;Última Chave;Geladeira Vazia`;
 /** Quando o ramo não aparece no texto, vale a finalidade. */
 const GERAIS: Record<string, string> = {
   loja: "Loja|Store|Casa Boa;Ponto Certo;Porta Azul;Vitrine Acesa;Tudo Aqui;Balcão", comida: "Cozinha|Sabores|Panela Cheia;Mesa Posta;Pitada;Bom de Garfo;Colher de Pau;Hora Boa", beleza: "Ateliê|Studio|Espelho Meu;Flor da Pele;Toque de Cor;Laço de Seda;Bem Bonito;Dia Lindo",
