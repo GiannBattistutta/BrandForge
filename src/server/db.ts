@@ -70,4 +70,4 @@ export function depois(f: () => Promise<unknown>) {
   try { after(calmo); } catch { void calmo(); } // Fora de um pedido (testes, tarefas) não há resposta para esperar.
 }
 /** Contagem diária sem dado pessoal: basta para ver onde as pessoas desistem. */
-export const track = (name: string) => depois(() => run(`INSERT INTO events (name, day, n) VALUES (?, ?, 1) ON CONFLICT (name, day) DO UPDATE SET n = n + 1`, name, new Date().toISOString().slice(0, 10)));
+export const track = (name: string, n = 1) => depois(() => run(`INSERT INTO events (name, day, n) VALUES (?, ?, ?) ON CONFLICT (name, day) DO UPDATE SET n = n + excluded.n`, name, new Date().toISOString().slice(0, 10), n));

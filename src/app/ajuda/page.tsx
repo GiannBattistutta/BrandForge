@@ -10,6 +10,7 @@ export default function Ajuda() {
     <div className="cabeca"><h1>Ajuda</h1><p>Toque na sua dúvida para ver a resposta.</p></div>
     <section><h2>Fazer o logo</h2>
       <P t="Não sei o que eu quero. Por onde começo?"><p>Pela <Link href="/entrevista">entrevista</Link>. São perguntas fáceis, uma de cada vez, e no fim você recebe opções prontas.</p></P>
+      <P t="O logo é feito por IA?"><p>O desenho, não. Quando a IA está ligada, ela lê o que você escreve e dá ideias de nome e de frase. Quem monta o logo são regras fixas, com letras e símbolos prontos. Por isso ele sai nítido em qualquer tamanho.</p><p>Sem ela, tudo continua funcionando. O que ela recebe está em <Link href="/privacidade">Privacidade</Link>.</p></P>
       <P t="Quanto custa?"><p>Criar, comparar e testar o logo é grátis, sem precisar de conta. Os arquivos para usar de verdade custam a partir de {brl(PACKAGES.logo.cents)}, uma vez por logo. <Link href="/planos">Ver os preços</Link></p></P>
       <P t="Fiz um logo e ele sumiu. Onde está?"><p>Sem conta, o logo fica só no aparelho e no navegador em que você fez. Abra o BrandForge no mesmo lugar e toque em <Link href="/marcas">Meus logos</Link>.</p><p>Para ver em qualquer aparelho, abra o logo e toque em Guardar. Dá para guardar até {FREE_PROJECTS} de graça.</p></P>
       <P t="Posso mudar o logo depois de comprar?"><p>Pode. Troque cor, letra, símbolo e formato e baixe de novo, sem pagar outra vez. Também dá para corrigir a grafia do nome. Para outro nome, é uma nova compra.</p></P>

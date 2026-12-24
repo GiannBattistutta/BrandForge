@@ -10,6 +10,7 @@ Os blocos 1 e 2 podem andar juntos. Do 3 em diante, um depende do outro. Cada bl
 - [x] Limpeza diária do banco por um endereço protegido (`/api/tarefas/diaria`). Precisa da senha `CRON_SECRET` (Bloco 3).
 - [x] Aviso por e-mail para a pessoa dona quando algo quebrar no site.
 - [x] Contagem simples, sem identificar ninguém: quantos começam, terminam e compram. Chega num resumo toda segunda.
+- [x] IA em três lugares: lê a entrevista, dá ideias de nome e de frase, e entende pedidos livres no editor. Fica desligada até existir a chave (Bloco 3).
 - [x] Desenho de janela, e nova prova cega de vela e berimbau. A tapioca não passou: três desenhos, e ninguém disse "tapioca" de primeira. Ela não entrou no app.
 
 Pronto quando: tudo acima funciona no computador e os testes passam.
@@ -25,10 +26,12 @@ Pronto quando: tudo acima funciona no computador e os testes passam.
 Pronto quando: as cinco respostas estão dadas.
 
 ## Bloco 3: Site no ar, ainda sem vender (juntos)
-- [ ] Pessoa dona cria as contas: hospedagem, domínio, Turso (banco), Resend (e-mail) e Stripe em modo de teste. A Anthropic é opcional.
+- [ ] Pessoa dona cria as contas: hospedagem, domínio, Turso (banco), Resend (e-mail) e Stripe em modo de teste.
+- [ ] Para ligar a IA: pessoa dona cria a conta na Anthropic (Claude Console), põe um crédito pequeno, define ali um limite de gasto por mês e cria uma chave. Opcional: sem ela, o app funciona com as regras.
 - [ ] Pessoa dona cola as chaves no painel da hospedagem, junto com `CONTACT_EMAIL`, `OWNER_EMAIL` e `CRON_SECRET`. Nunca no GitHub nem na conversa.
 - [ ] Claude prepara a publicação, com `APP_ORIGIN` preenchido antes do build, e confere tudo no endereço novo.
 - [ ] Testar no site: criar conta, receber e-mail, comprar com cartão de teste, baixar e pedir devolução. Conferir se a tarefa diária rodou.
+- [ ] Com a IA ligada, Claude testa 20 frases e 20 pedidos de verdade (custa centavos) e ajusta as instruções. Até aqui ela só foi testada com respostas de mentira.
 - [ ] Conferir se dá para recuperar o banco de uma cópia.
 
 Pronto quando: o site abre no celular pelo endereço e a compra de teste passa inteira.

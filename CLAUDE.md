@@ -3,7 +3,7 @@
 Leia `docs/ESTADO.md` primeiro. Produto em português do Brasil, com frases curtas e palavras comuns.
 
 ## Regras
-- **A IA só interpreta; regras fixas desenham.** Nenhum logo vem de gerador de imagem.
+- **A IA só interpreta; regras fixas desenham.** Nenhum logo vem de gerador de imagem. Ela lê texto, sugere nome e frase e escolhe de `src/engine/ordens.ts`; tudo passa por `src/server/ai.ts`, com limite por dia. Sem chave ou com erro, o app tem que continuar inteiro.
 - O servidor redesenha todo arquivo a partir da receita salva (`LogoSpec`). Nunca aceite arte enviada pelo navegador.
 - Letras sempre em curvas nos arquivos. Versões de uma cor usam uma cor só.
 - Entrevista: texto livre primeiro, e só pergunta o que falta. Nunca pergunta de novo o que já foi dito.

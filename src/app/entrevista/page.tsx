@@ -9,8 +9,9 @@ import { propose } from "@/engine/propose";
 import { HUES, PURPOSES, purpose, STYLES } from "@/engine/purposes";
 import type { LogoSpec, StyleId } from "@/engine/types";
 import { limpa } from "@/engine/text";
+import { IdeiasDaIA } from "@/components/IdeiasDaIA";
 import { SemLetra } from "@/components/SemLetra";
-import { api, local } from "@/lib/client";
+import { api, local, useIA } from "@/lib/client";
 
 /** Cada resposta vira um passo no histórico: o voltar do celular desfaz uma resposta em vez de sair da tela. */
 type Passo = { past: Answers[]; a: Answers; abre?: Pergunta | null };
@@ -25,7 +26,7 @@ const guardado = (): Passo | undefined => history.state?.bf;
 const Titulo = ({ r, d, children }: { r: React.Ref<HTMLHeadingElement>; d?: string; children: React.ReactNode }) => <h1 ref={r} aria-describedby={d} tabIndex={-1} style={{ fontSize: "clamp(1.625rem, 1.3rem + 1.6vw, 2.25rem)", outline: 0, boxShadow: "none" }}>{children}</h1>;
 
 export default function Entrevista() {
-  const nav = useRouter();
+  const nav = useRouter(), ia = useIA();
   const [past, setPast] = useState<Answers[]>([]), [a, setA] = useState<Answers | null>(null), [text, setText] = useState(""), [multi, setMulti] = useState<string[]>([]), [busy, setBusy] = useState(false), [err, setErr] = useState(""), [ideas, setIdeas] = useState(-1), [palavra, setPalavra] = useState(""), [abre, setAbre] = useState<Pergunta | null>(null);
   /** Conta os passos dados: a leitura do texto que chega depois de a pessoa seguir em frente é descartada. */
   const vez = useRef(0), contou = useRef("");
@@ -109,7 +110,7 @@ export default function Entrevista() {
     <div className="linha" style={{ flexWrap: "nowrap" }}>{past.length > 0 && <button className="bt mini leve" onClick={back}>Voltar</button>}<div className="trilho" style={{ flex: 1 }} role="progressbar" aria-label="Progresso" aria-valuenow={Math.round(progress(a) * 100)} aria-valuemin={0} aria-valuemax={100}><i style={{ transform: `scaleX(${Math.max(0.04, progress(a))})` }} /></div><span className="suave pequeno">{left > 6 ? "Leva uns 2 minutos" : left > 1 ? `Faltam ${left}` : "Última"}</span></div>
 
     {q === "about" && <form className="pilha" onSubmit={(e) => { e.preventDefault(); void tell(); }}><Titulo r={head}>Para o que é o logo? Conte do seu jeito.</Titulo>
-      <div className="campo"><label htmlFor="x">Uma frase já ajuda</label><textarea id="x" value={text} maxLength={800} aria-invalid={!!err || undefined} aria-describedby={err ? "x-e" : undefined} onChange={(e) => { setText(e.target.value); contou.current = e.target.value; setErr(""); }} placeholder="Ex.: faço brigadeiro em casa, chama Doce Afeto, queria algo delicado" />{err && <p className="erro" id="x-e" role="alert">{err}</p>}</div>
+      <div className="campo"><label htmlFor="x">Uma frase já ajuda</label><textarea id="x" value={text} maxLength={800} aria-invalid={!!err || undefined} aria-describedby={err ? "x-e" : undefined} onChange={(e) => { setText(e.target.value); contou.current = e.target.value; setErr(""); }} placeholder="Ex.: faço brigadeiro em casa, chama Doce Afeto, queria algo delicado" />{err && <p className="erro" id="x-e" role="alert">{err}</p>}{ia && <p className="suave pequeno">Uma IA lê a sua frase, para não perguntar o que você já disse.</p>}</div>
       <div className="linha"><button className="bt forte" disabled={busy}>{busy ? "Lendo…" : "Continuar"}</button><button type="button" className="bt leve" onClick={() => put({ about: "" })}>Pular e só responder perguntas</button></div></form>}
 
     {q === "purpose" && <div className="pilha"><Titulo r={head}>Para que você vai usar?</Titulo><div className="chips">{PURPOSES.map((p) => <button key={p.id} className="chip" onClick={() => put({ purpose: p.id })}><strong>{p.label}</strong><br /><span className="pequeno">{p.hint}</span></button>)}</div></div>}
@@ -120,12 +121,15 @@ export default function Entrevista() {
       {ideas >= 0 && <><div className="campo"><label htmlFor="pal">Quer pôr uma palavra sua? (opcional)</label><input id="pal" value={palavra} maxLength={24} autoComplete="off" placeholder={PALAVRA[a.purpose ?? ""] ?? "Ex.: seu nome, sua rua, seu bicho"} onChange={(e) => { setPalavra(e.target.value); setIdeas(0); }}
           onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }} /></div>
         <div className="chips" role="group" aria-label="Ideias de nome">{nameIdeas(a.purpose ?? "loja", a.about, palavra, ideas).map((n) => <button key={n} type="button" className="chip" aria-pressed={text === n} onClick={() => { setText(n); setErr(""); }}>{n}</button>)}</div>
+        <IdeiasDaIA tipo="nome" uso={a.purpose ?? "loja"} sobre={a.about} palavra={palavra} vez={ideas} outras={nameIdeas(a.purpose ?? "loja", a.about, palavra, ideas)} escolhida={text} aoEscolher={(n) => { setText(n); setErr(""); }} />
         <p className="suave pequeno">São só ideias. Antes de usar, procure se já existe alguém com esse nome.</p></>}</form>}
 
     {q === "tagline" && <form className="pilha" onSubmit={(e) => { e.preventDefault(); put({ tagline: text.trim() }); }}><Titulo r={head}>Quer uma frase curta embaixo do nome?</Titulo>
       <div className="campo"><label htmlFor="tg">Frase (opcional)</label><input id="tg" value={text} maxLength={60} autoComplete="off" onChange={(e) => setText(e.target.value)} /><SemLetra t={text} /></div>
-      <div className="chips">{tagIdeas(a.purpose ?? "loja", `${a.about ?? ""} ${a.name ?? ""}`).map((t) => <button key={t} type="button" className="chip" aria-pressed={text === t} onClick={() => setText(t)}>{t}</button>)}</div>
-      <div className="linha"><button className="bt forte" disabled={!text.trim()}>Usar esta frase</button><button type="button" className="bt leve" onClick={() => put({ tagline: "" })}>Só o nome</button></div></form>}
+      <div className="linha"><button className="bt forte" disabled={!text.trim()}>Usar esta frase</button><button type="button" className="bt leve" onClick={() => put({ tagline: "" })}>Só o nome</button></div>
+      <p className="suave pequeno">Toque em uma ideia para usar ou mudar.</p>
+      <div className="chips" role="group" aria-label="Ideias de frase">{tagIdeas(a.purpose ?? "loja", `${a.about ?? ""} ${a.name ?? ""}`).map((t) => <button key={t} type="button" className="chip" aria-pressed={text === t} onClick={() => setText(t)}>{t}</button>)}</div>
+      <IdeiasDaIA tipo="frase" uso={a.purpose ?? "loja"} sobre={a.about} nome={a.name} outras={tagIdeas(a.purpose ?? "loja", `${a.about ?? ""} ${a.name ?? ""}`)} escolhida={text} aoEscolher={setText} /></form>}
 
     {q === "feel" && <div className="pilha"><Titulo r={head}>Que jeito o logo deve ter?</Titulo><p className="suave">Escolha até duas.</p>
       <div className="chips">{FEELS.map((f) => <button key={f.id} className="chip" aria-pressed={multi.includes(f.id)} onClick={() => setMulti(multi.includes(f.id) ? multi.filter((x) => x !== f.id) : [...multi, f.id].slice(-2))}>{f.label}</button>)}</div>

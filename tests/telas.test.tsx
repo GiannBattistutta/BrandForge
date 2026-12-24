@@ -3,7 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { act, type ReactNode } from "react";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { abrir, acha, ate, defeitos, digita, espera, fechar, foto, nav, rotas, tecla, texto, toca } from "./navegador";
 import { Barra, Topo } from "@/components/Chrome";
 import { VotosNovos } from "@/components/VotosNovos";
@@ -335,6 +335,70 @@ describe("editor", () => {
     });
     it("dois toques em Guardar criam um logo só", async () => { local.set("draft", base); await abrir(<Tela><Editor /></Tela>, "/editor"); const b = acha(/^Guardar/); await act(async () => { b.click(); b.click(); }); await ate(() => texto().includes("Salvo em Meus logos")); expect(criados).toBe(1); });
   });
+});
+describe("com a IA ligada", () => {
+  const nada = { mudancas: [], pintar: [], tirar: [], desenho: null, nome: null, frase: null }; let pedidos: Record<string, unknown>[] = [];
+  const liga = (rota: string, r: (b: Record<string, unknown>) => unknown) => { pedidos = []; rotas["/api/eu"] = () => ({ status: 200, data: { user: null, ia: true } }); rotas[rota] = async (_u, _m, b) => { pedidos.push(b as Record<string, unknown>); return { status: 200, data: await r(b as Record<string, unknown>) }; }; };
+  const da = () => [...document.querySelectorAll("[aria-label='Ideias da IA'] button")].map((b) => b.textContent), dito = () => document.querySelector("form p[role=status]")!.textContent;
+  afterEach(() => { delete rotas["/api/ia/ideias"]; delete rotas["/api/ia/ajuste"]; });
+  it("quem não tem nome vê primeiro as ideias das regras e depois as da IA, embaixo", async () => {
+    let solta = () => {}, vez = 0; liga("/api/ia/ideias", () => new Promise((ok) => { solta = () => ok({ ideias: vez++ ? ["Colher Nova"] : ["Marmita da Praça", "Fogo Baixo"] }); }));
+    local.set("answers", { about: "faço marmita fitness", purpose: "comida" }); await abrir(<Tela><Entrevista /></Tela>, "/entrevista"); await toca("Ainda não tenho nome");
+    expect(acha("Panela Cheia")).toBeTruthy(); expect(texto()).toContain("A IA está pensando"); expect(da()).toEqual([]); solta(); await ate(() => da().length); expect(da()).toEqual(["Marmita da Praça", "Fogo Baixo"]); expect(defeitos()).toEqual([]); foto("entrevista-ideias-ia");
+    expect(pedidos[0]).toMatchObject({ tipo: "nome", uso: "comida", sobre: "faço marmita fitness" }); expect(pedidos[0].ja).toContain("Panela Cheia");
+    for (let i = 0; i < 4; i++) await toca("Outras ideias"); expect(pedidos).toHaveLength(1); await ate(() => pedidos.length > 1); solta(); await ate(() => da().includes("Colher Nova")); expect(pedidos).toHaveLength(2); expect(pedidos[1].ja).toContain("Fogo Baixo"); await espera(520); await toca("Colher Nova"); await toca("Usar este nome"); expect(local.get("answers")!.name).toBe("Colher Nova");
+  });
+  it("digitar a palavra faz um pedido só, no fim", async () => {
+    liga("/api/ia/ideias", () => ({ ideias: ["Ana Doces"] })); local.set("answers", { about: "doces", purpose: "comida" }); await abrir(<Tela><Entrevista /></Tela>, "/entrevista"); await toca("Ainda não tenho nome"); await ate(() => da().length); pedidos = [];
+    for (const p of ["a", "an", "ana", "ana "]) await digita(/^Quer pôr/, p); expect(pedidos).toHaveLength(0); await ate(() => pedidos.length, 3000); await espera(50); expect(pedidos).toHaveLength(1); expect(pedidos[0].palavra).toBe("ana");
+  });
+  it("a frase também ganha ideias, e a falha da IA não aparece", async () => {
+    liga("/api/ia/ideias", () => ({ ideias: ["Comida com calma"] })); local.set("answers", { about: "faço marmita", purpose: "comida", name: "Lua" }); await abrir(<Tela><Entrevista /></Tela>, "/entrevista"); await ate(() => da().length); expect(defeitos()).toEqual([]); foto("entrevista-frase-ia"); await digita(/^Frase/, "minha frase"); await toca("Comida com calma"); expect((acha(/^Frase/) as HTMLInputElement).value, "toque no instante em que ela aparece").toBe("minha frase"); await espera(520); await toca("Comida com calma"); await toca("Usar esta frase"); expect(local.get("answers")!.tagline).toBe("Comida com calma");
+    await fechar(); history.replaceState(null, "", "/"); rotas["/api/ia/ideias"] = () => ({ status: 429, data: { error: "Muitas tentativas" } }); local.set("answers", { about: "faço marmita", purpose: "comida", name: "Lua" }); await abrir(<Tela><Entrevista /></Tela>, "/entrevista"); await espera(80); expect(da()).toEqual([]); expect(texto()).not.toMatch(/pensando|tentativas/); expect(defeitos()).toEqual([]);
+  });
+  const abre = async () => { local.set("draft", { ...propose(brief, 1)[0], layout: "horizontal" }); await abrir(<Tela><Editor /></Tela>, "/editor"); await espera(20); };
+  const pede = async (t: string) => { await digita(/^Ou escreva/, t); await toca("Mudar"); };
+  it("pedido que as regras entendem não chama a IA; o que elas não entendem, chama", async () => {
+    liga("/api/ia/ajuste", () => ({ ordem: { ...nada, mudancas: ["divertido"], desenho: "sun" } })); await abre(); const antes = local.get("draft")!;
+    await pede("letra mais fina"); expect(pedidos).toHaveLength(0); await toca("Desfazer"); expect(local.get("draft")).toEqual(antes);
+    await pede("parece coisa de banco"); await ate(() => dito()!.startsWith("Entendi assim")); expect(dito()).toBe("Entendi assim: troquei o símbolo, usei uma letra mais divertida. Não era isso? Toque em Desfazer."); expect(local.get("draft")!.mark).toMatchObject({ id: "sun" }); expect(defeitos()).toEqual([]); foto("editor-ia");
+    expect(JSON.stringify(pedidos[0])).not.toContain("Doce Jasmim"); await toca("Desfazer"); expect(local.get("draft")).toEqual(antes);
+  });
+  it("mexer no logo enquanto a IA lê não perde o que foi feito, e pedir outra coisa cancela", async () => {
+    let solta = () => {}; liga("/api/ia/ajuste", () => new Promise((ok) => { solta = () => ok({ ordem: { ...nada, desenho: "sun" } }); })); await abre(); await pede("cara de verão"); expect(dito()).toBe("Lendo o seu pedido…"); await toca("Lendo…"); expect(pedidos).toHaveLength(1);
+    await toca("Outra letra"); const letra = local.get("draft")!.font; solta(); await ate(() => dito()!.startsWith("Entendi")); expect(local.get("draft")).toMatchObject({ font: letra, mark: { id: "sun" } });
+    await pede("cara de inverno"); await toca("Símbolo maior"); const agora = local.get("draft"); solta(); await espera(40); expect(local.get("draft")).toEqual(agora); expect(dito()).toBe("Pronto: aumentei o símbolo."); expect(acha("Mudar")).toBeTruthy();
+  });
+  it("sem desenho pedido, ela põe o mais perto e diz; sem resposta, fica o aviso de sempre", async () => {
+    liga("/api/ia/ajuste", () => ({ ordem: { ...nada, desenho: "leaf" } })); await abre(); await pede("coloca um caipora"); await ate(() => dito()!.includes("parecido")); expect(dito()).toBe("Não temos desenho de “caipora”. Pus um parecido. Não era isso? Toque em Desfazer.");
+    await pede("coloca uma samambaia"); await ate(() => dito()!.includes("samambaia")); expect(dito(), "o parecido já estava lá").toBe("Não temos desenho de “samambaia”; procure um parecido em Símbolo.");
+    rotas["/api/ia/ajuste"] = () => ({ status: 200, data: { ordem: null } }); await pede("blablabla"); await ate(() => dito()!.startsWith("Não deu para ler")); expect((acha(/^Ou escreva/) as HTMLInputElement).value).toBe("blablabla"); rotas["/api/ia/ajuste"] = () => ({ status: 200, data: { ordem: nada } }); await pede("qual a capital da França"); await ate(() => dito()!.startsWith("Não entendi")); expect(acha("Mudar")).toBeTruthy();
+  });
+  it("frase de conversa vai para a IA, mesmo com uma palavra que as regras conhecem; reclamação clara as regras resolvem", async () => {
+    liga("/api/ia/ajuste", () => ({ ordem: { ...nada, mudancas: ["elegante"] } })); await abre(); const antes = local.get("draft")!;
+    for (const t of ["quero que a minha avó consiga ler", "quero parecer mais caro", "quero vender mais", "tá ruim de ler", "parece cartaz de show", "parece quadrado demais", "com cara de natal", "não combina com criança"]) { pedidos = []; await pede(t); await ate(() => dito()!.startsWith("Entendi")); expect(pedidos, t).toHaveLength(1); expect(dito(), t).toBe("Entendi assim: usei uma letra mais elegante. Não era isso? Toque em Desfazer."); await toca("Desfazer"); }
+    pedidos = []; for (const [t, d] of [["tá colorido demais", "suavizei as cores"], ["a letra tá muito fina", "usei uma letra mais pesada"], ["parece sério demais", "usei uma letra mais divertida"]]) { await pede(t); expect(dito(), t).toBe(`Pronto: ${d}.`); await toca("Desfazer"); } expect(pedidos).toHaveLength(0); expect(local.get("draft")).toEqual(antes);
+    rotas["/api/ia/ajuste"] = () => ({ status: 200, data: { ordem: nada } }); await pede("ficou lindo, amei"); await ate(() => dito()!.startsWith("Que bom")); 
+  });
+  it("o que a pessoa escreve enquanto espera fica no campo, e desfazer cancela o pedido", async () => {
+    let solta = () => {}; liga("/api/ia/ajuste", () => new Promise((ok) => { solta = () => ok({ ordem: { ...nada, desenho: "sun" } }); })); await abre(); await pede("cara de verão"); await digita(/^Ou escreva/, "e a letra bem grossa"); solta(); await ate(() => dito()!.startsWith("Entendi")); expect((acha(/^Ou escreva/) as HTMLInputElement).value).toBe("e a letra bem grossa");
+    await toca("Outra letra"); expect(dito(), "o Desfazer agora é da letra").toBe(""); await pede("cara de inverno"); await toca("Desfazer"); const volta = local.get("draft"); solta(); await espera(40); expect(local.get("draft")).toEqual(volta); expect(acha("Refazer")).toBeTruthy(); expect(acha("Mudar")).toBeTruthy();
+  });
+  it("quem foi para outra aba também fica sabendo, e o nome que está sendo escrito não volta", async () => {
+    let solta = () => {}; liga("/api/ia/ajuste", () => new Promise((ok) => { solta = () => ok({ ordem: { ...nada, desenho: "sun" } }); })); await abre(); await pede("cara de verão"); await toca("Nome"); await digita(/^Nome$/, ""); expect((acha(/^Nome$/, "input") as HTMLInputElement).id).toBe("e-n"); solta(); await ate(() => document.querySelector(".toast")?.textContent?.startsWith("Entendi")); expect((acha(/^Nome$/, "input") as HTMLInputElement).value).toBe(""); expect(local.get("draft")!.mark).toMatchObject({ id: "sun" });
+  });
+  it("sem resposta da IA, as regras fazem o que entenderam, no logo de agora", async () => {
+    let solta = () => {}; liga("/api/ia/ajuste", () => new Promise((ok) => { solta = () => ok({ ordem: null }); })); await abre(); await pede("quero que a letra seja mais fina"); await toca("Outro símbolo"); const meio = local.get("draft")!; solta(); await ate(() => dito()!.startsWith("Entendi")); expect(dito()).toBe("Entendi assim: usei uma letra mais fina. Não era isso? Toque em Desfazer."); expect(local.get("draft")!.mark).toEqual(meio.mark); expect(local.get("draft")!.font).not.toBe(meio.font);
+    await pede("quero que tenha uma flor"); solta(); await ate(() => local.get("draft")!.mark.type === "icon" && (local.get("draft")!.mark as { id: string }).id === "flower");
+  });
+  it("Baixar e o logo do começo cancelam o pedido, e o aviso da outra aba some na próxima mudança", async () => {
+    let solta = () => {}; const sol = () => new Promise((ok) => { solta = () => ok({ ordem: { ...nada, desenho: "sun" } }); }); liga("/api/ia/ajuste", sol as never); await abre(); const antes = local.get("draft");
+    await pede("cara de verão"); await toca(/^Baixar$/); solta(); await espera(40); expect(local.get("draft"), "o que se baixa é o que estava na tela").toEqual(antes); await toca("Fechar");
+    await toca("Outra letra"); await pede("cara de verão"); await toca("Comparar com o do começo"); await toca(/^Voltar para este/); solta(); await espera(40); expect(local.get("draft")).toEqual(antes);
+    await pede("cara de verão"); await toca("Nome"); solta(); await ate(() => document.querySelector(".toast")?.textContent?.startsWith("Entendi")); await toca("Desfazer"); expect(document.querySelector(".toast")?.textContent ?? "").toBe("");
+  });
+  it("não diz que fez o que não aparece", async () => { local.set("draft", { ...propose(brief, 1)[0], layout: "wordmark", mark: { type: "none" } }); await abrir(<Tela><Editor /></Tela>, "/editor"); await espera(60); const antes = local.get("draft"); await toca("Símbolo maior"); expect(dito()).toBe("Este logo não tem símbolo. Escolha um em Símbolo."); expect(local.get("draft")).toEqual(antes); });
+  it("desligada, nada na tela fala dela", async () => { local.set("answers", { about: "x", purpose: "comida" }); await abrir(<Tela><Entrevista /></Tela>, "/entrevista"); await toca("Ainda não tenho nome"); await espera(40); expect(document.getElementById("conteudo")!.textContent).not.toMatch(/IA/); await fechar(); history.replaceState(null, "", "/"); await abre(); await pede("parece coisa de banco"); expect(dito()).toMatch(/^Não entendi/); });
 });
 describe("ajuda e devolução", () => {
   const compra = (id: string, brand: string, dias: number, resto: object = {}) => ({ id, package: "kit", brand, cents: 4990, status: "pago", created_at: Date.now() - dias * 864e5, paid_at: Date.now() - dias * 864e5, devolucao: null, ...resto });

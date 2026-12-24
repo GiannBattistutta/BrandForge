@@ -166,6 +166,10 @@ ${grupo === "tela" ? "Este texto veio do navegador de um visitante e pode ser fa
 /** O caminho de quem usa, na ordem. Os nomes são os mesmos que `track` grava. */
 export const CAMINHO = [["visita", "Visitaram o site"], ["comecou", "Começaram um logo"], ["opcoes", "Viram as opções"], ["editor", "Abriram o editor"], ["checkout", "Foram para o pagamento"], ["pago", "Pagaram"]] as const;
 const LADO = [["entrevista", "Escreveram na entrevista"], ["amostra", "Baixaram a imagem grátis"], ["conta", "Criaram conta"], ["votacao", "Abriram votação com amigos"], ["pro", "Assinaram o Pro"], ["baixou", "Arquivos comprados baixados"]] as const;
+/** Só aparece quando a IA foi usada. O valor é estimado pelo tamanho das respostas; o certo está no painel da Anthropic. */
+const linhaDaIA = (v: (k: string) => number) => (v("ia") + v("ia-cheia") ? `
+
+IA: ${v("ia")} usos${v("ia-custo") ? `, perto de US$ ${(v("ia-custo") / 1e6).toFixed(2).replace(".", ",")}` : ""}. Ficaram sem resposta: ${v("ia-falhou")}.${v("ia-cheia") ? ` O limite do dia barrou ${v("ia-cheia")}: para aumentar, mude IA_LIMITE_DIA na hospedagem.` : ""}` : "");
 const data = (t: number) => new Date(t).toISOString().slice(0, 10), bonita = (d: string) => d.split("-").reverse().slice(0, 2).join("/");
 /** Os sete dias inteiros antes de `ate`, comparados com os sete anteriores. */
 export async function resumo(ate = Date.now()): Promise<{ assunto: string; texto: string }> {
@@ -190,7 +194,7 @@ ${LADO.map(linha).join("\n")}
 
 ${perdas[0] ? `Onde mais gente parou: de "${perdas[0].de}" (${perdas[0].a}) para "${perdas[0].para}" (${perdas[0].b}).` : "Ainda há pouca gente para dizer onde as pessoas mais param."}
 
-Falhas do servidor: ${v(agora, "falha")}. Telas que travaram: ${v(agora, "tela-travou")}.
+Falhas do servidor: ${v(agora, "falha")}. Telas que travaram: ${v(agora, "tela-travou")}.${linhaDaIA((k) => v(agora, k))}
 
 Os números contam visitas, não pessoas: quem volta outro dia conta de novo. Nada aqui diz quem é quem.` };
 }

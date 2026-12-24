@@ -4,11 +4,12 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Baixar } from "@/components/Baixar";
 import { Comparar } from "@/components/Comparar";
-import { Aplicacao, Logo, Marca } from "@/components/Logo";
+import { Aplicacao, Logo, Marca, mesmoDesenho } from "@/components/Logo";
 import { adjust } from "@/engine/adjust";
 import { APP_KINDS, APPS } from "@/engine/apps";
 import { ASSUNTOS } from "@/engine/assuntos";
-import { descreve, FORMAS, FORMATOS, nomeIcone } from "@/engine/descreve";
+import { descreve, FORMAS, FORMATOS, nomeCor, nomeIcone } from "@/engine/descreve";
+import { conferir, cumprir, JA_ASSIM, temOrdem, TROCOU, type Ordem } from "@/engine/ordens";
 import { avisoDeCor, corrigirCores, some } from "@/engine/teste";
 import { initials, pareceRegistro } from "@/engine/marks";
 import { palette, pista } from "@/engine/propose";
@@ -21,13 +22,17 @@ import { Teste } from "@/components/Teste";
 import iconTags from "@/engine/icon-tags.json";
 import { DETAILS, FONTS, GEOS, LAYOUTS, LogoSpecSchema, SHAPES, type LogoSpec } from "@/engine/types";
 import type { Tier } from "@/lib/plans";
-import { api, ApiError, filaLivre, gravar, local, mesmo, pendente } from "@/lib/client";
+import { api, ApiError, filaLivre, gravar, local, mesmo, pendente, useIA } from "@/lib/client";
 
 const TABS = [
   ["rapido", "Rápido", "M13 2 4 14h6l-1 8 9-12h-6z"], ["texto", "Nome", "M4 5h16v4h-2.500V7.500h-4v9.500H16v2.500H8V17h2.500V7.500h-4V9H4z"],
   ["simbolo", "Símbolo", "m12 2.500 2.900 6.200 6.800.8-5 4.700 1.300 6.700-6-3.400-6 3.400 1.300-6.700-5-4.700 6.800-.8z"], ["cores", "Cores", "M12 2.500S5 10 5 15a7 7 0 0 0 14 0c0-5-7-12.500-7-12.500"],
   ["letra", "Letra", "M10.500 4h3l5.500 16h-3l-1.300-4H9.300L8 20H5zM10.100 13.500h3.800L12 7.500z"], ["montagem", "Formato", "M3 4h8v8H3zm10 1h8v2.500h-8zm0 4h6v2.500h-6zM3 15h18v2.500H3zm0 4h12v2.500H3z"],
 ] as const;
+const NAO_ENTENDI = "Não entendi esse pedido. Tente algo como “letra mais fina” ou “símbolo maior”.", LENDO = "Lendo o seu pedido…";
+/** O aviso que manda tocar em Desfazer só vale até a próxima mudança. */
+const semDesfazer = (x: string) => (x.endsWith("Toque em Desfazer.") ? "" : x);
+const NAO_LEU = "Não deu para ler esse pedido agora. Tente mais tarde ou peça algo como “letra mais fina”.";
 const S = { none: "Sem forma", circle: "Círculo", squircle: "Quadrado", shield: "Escudo", hexagon: "Hexágono", ring: "Anel", scallop: "Flor", arch: "Arco" };
 const D = { none: "Nenhum", underline: "Traço", dot: "Ponto", bars: "Barra" };
 const Seta = ({ flip }: { flip?: boolean }) => <svg aria-hidden="true" viewBox="0 0 24 24" style={{ fill: "none", stroke: "currentColor", strokeWidth: 2.2, transform: flip ? "scaleX(-1)" : undefined }}><path d="M9 7 4 12l5 5M4 12h10a5 5 0 0 1 0 10h-2" strokeLinecap="round" strokeLinejoin="round" /></svg>;
@@ -45,7 +50,8 @@ export default function Editor() {
   const [inicio, setInicio] = useState<LogoSpec | null>(null), [comparar, setComparar] = useState(false);
   const burst = useRef(""), stamp = useRef(0), dirty = useRef(false);
   /** O logo como está na tela agora. Só dá para dizer "salvo" se foi este que o servidor recebeu. */
-  const agora = useRef<{ spec: LogoSpec | null; id: string | null }>({ spec: null, id: null }), criando = useRef<Promise<string | null> | null>(null), guardarJa = useRef(false), viva = useRef(true);
+  const agora = useRef<{ spec: LogoSpec | null; id: string | null }>({ spec: null, id: null }), criando = useRef<Promise<string | null> | null>(null), guardarJa = useRef(false), viva = useRef(true), pedido = useRef(0);
+  const ia = useIA(), [lendo, setLendo] = useState(false);
   useEffect(() => { viva.current = true; return () => { viva.current = false; }; }, []);
 
   useEffect(() => {
@@ -124,10 +130,13 @@ export default function Editor() {
       burst.current = group; stamp.current = now; dirty.current = true;
       return { ...cur, ...p };
     });
-    setNext([]);
+    // O "toque em Desfazer" de um pedido antigo desfaria esta mudança, e não aquela.
+    setNext([]); setSaid((x) => (x === LENDO ? x : "")); setToast(semDesfazer);
   }, []);
-  const undo = useCallback(() => { if (!past.length || !spec) return; avisar.current = "Desfeito. Agora:"; setSaid(""); dirty.current = true; burst.current = ""; setNext([spec, ...next]); const p = past.at(-1)!; setSpec(p); setName(p.name); setPast(past.slice(0, -1)); }, [past, next, spec]);
-  const redo = useCallback(() => { if (!next.length || !spec) return; avisar.current = "Refeito. Agora:"; setSaid(""); if (next.length === 1) document.getElementById("desfazer")?.focus(); dirty.current = true; burst.current = ""; setPast([...past, spec]); setSpec(next[0]); setName(next[0].name); setNext(next.slice(1)); }, [past, next, spec]);
+  /** Desiste do pedido que a IA está lendo: quem desfez não quer mais uma mudança chegando depois. */
+  const larga = () => { pedido.current++; setLendo(false); setSaid(""); setToast(semDesfazer); };
+  const undo = useCallback(() => { if (!past.length || !spec) return; avisar.current = "Desfeito. Agora:"; larga(); dirty.current = true; burst.current = ""; setNext([spec, ...next]); const p = past.at(-1)!; setSpec(p); setName(p.name); setPast(past.slice(0, -1)); }, [past, next, spec]);
+  const redo = useCallback(() => { if (!next.length || !spec) return; avisar.current = "Refeito. Agora:"; larga(); if (next.length === 1) document.getElementById("desfazer")?.focus(); dirty.current = true; burst.current = ""; setPast([...past, spec]); setSpec(next[0]); setName(next[0].name); setNext(next.slice(1)); }, [past, next, spec]);
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== "z" || (e.target as HTMLElement).matches("input:not([type=range]):not([type=color]), textarea")) return; e.preventDefault(); if (e.shiftKey) redo(); else undo(); };
     addEventListener("keydown", k); return () => removeEventListener("keydown", k);
@@ -189,12 +198,36 @@ export default function Editor() {
     if (n === undefined) return;
     e.preventDefault(); setTab(TABS[n][0]); document.getElementById(`t-${TABS[n][0]}`)?.focus();
   };
+  /** O pedido respondido sai do campo; o que a pessoa já começou a escrever depois fica. */
+  const limpaCampo = (t: string) => setAsk((x) => (x.trim() === t.trim() ? "" : x));
+  /** A IA traduz a frase em mudanças que as regras sabem fazer. `reserva` é o que as regras diriam sem ela. */
+  const traduz = async (t: string, reserva: string, falta?: string) => {
+    const n = pedido.current, m = spec.mark; setLendo(true); setSaid(LENDO);
+    // Quem foi para outra aba enquanto esperava também precisa saber por que o logo mudou.
+    const diz = (x: string) => { setSaid(x); if (!document.getElementById("e-p")) setToast(x); };
+    const logo = { layout: spec.layout, style: spec.style, shape: spec.shape, font: spec.font, simbolo: m.type === "icon" ? m.id : m.type === "none" ? "nenhum" : m.type === "geo" ? "forma abstrata" : "iniciais", cor: nomeCor(c.primary), fundo: nomeCor(c.bg), frase: !!spec.tagline };
+    const { ordem } = await api<{ ordem: Ordem | null }>("/api/ia/ajuste", "POST", { pedido: t, logo }).catch(() => ({ ordem: null }));
+    // Quem saiu da tela, desfez ou já pediu outra coisa seguiu em frente.
+    if (!viva.current || n !== pedido.current) return;
+    setLendo(false);
+    // Vale o logo de agora: a pessoa pode ter mexido nele enquanto esperava. Sem resposta da IA, valem as regras.
+    const s = agora.current.spec ?? spec, regras = ordem ? null : conferir(s, adjust(s, t), mesmoDesenho), r = !ordem ? (regras!.did.length && limpa(regras!.spec.name) ? regras : null) : temOrdem(ordem) ? cumprir(s, ordem, mesmoDesenho) : null;
+    if (r?.did.length) {
+      const resto = r.did.filter((d) => d !== TROCOU), parecido = ordem && falta && r.did.includes(TROCOU);
+      set(r.spec); if (r.spec.name !== s.name) setName(r.spec.name); limpaCampo(t);
+      diz(`${parecido ? `Não temos desenho de “${falta}”. Pus um parecido${resto.length ? ` e ${resto.join(", ")}` : ""}` : `Entendi assim: ${r.did.join(", ")}`}. Não era isso? Toque em Desfazer.`);
+    }
+    // Resposta nula é falha nossa (sem internet, limite do dia): não é a pessoa que escreveu mal.
+    else diz(r ? (falta ? reserva : r.aviso ?? JA_ASSIM) : reserva || (ordem ? NAO_ENTENDI : NAO_LEU));
+  };
   const doAsk = (t: string) => {
-    const r = adjust(spec, t), extra = [r.aviso, r.missed && `Não temos desenho de “${r.missed}”; procure um parecido em Símbolo.`].filter(Boolean).join(" ");
-    if (r.did.length && !limpa(r.spec.name)) setSaid("Esse nome não tem letras que dê para desenhar.");
-    else if (r.did.length) { set(r.spec); setName(r.spec.name); setSaid(`Pronto: ${r.did.join(", ")}.${extra ? ` ${extra}` : ""}`); setAsk(""); }
+    pedido.current++; setLendo(false);
+    const r = conferir(spec, adjust(spec, t), mesmoDesenho), extra = [r.aviso, r.missed && `Não temos desenho de “${r.missed}”; procure um parecido em Símbolo.`].filter(Boolean).join(" ");
+    if (ia && !r.pede && (r.vago || (!r.did.length && !r.aviso))) void traduz(t, r.did.length ? "" : extra, r.missed);
+    else if (r.did.length && !limpa(r.spec.name)) setSaid("Esse nome não tem letras que dê para desenhar.");
+    else if (r.did.length) { set(r.spec); setName(r.spec.name); setSaid(`Pronto: ${r.did.join(", ")}.${extra ? ` ${extra}` : ""}`); limpaCampo(t); }
     else if (r.pede) { outro[r.pede](); setSaid(`Pronto: ${{ cores: "outras cores", letra: "outra letra", simbolo: "outro símbolo", formato: "outro formato" }[r.pede]}. Se não gostou, peça de novo.`); }
-    else setSaid(extra || "Não entendi esse pedido. Tente algo como “letra mais fina” ou “símbolo maior”.");
+    else setSaid(extra || NAO_ENTENDI);
   };
   const status = id ? { "": "Salvo na conta", salvando: "Salvando…", salvo: "Salvo na conta", falhou: "Ainda não salvou. Tentando de novo…", recusou: "Não salvou", saiu: "Entre para salvar" }[state] : "Salvo só neste aparelho";
 
@@ -203,7 +236,7 @@ export default function Editor() {
     <section className={`palco${view === "logo" ? "" : " usando"}`} aria-label="Prévia">
       <div className="palco-barra"><Link href={back[0]} className="volta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.500 5-7 7 7 7" /></svg>{back[1]}</Link>
         <button id="desfazer" className="bt mini leve desf" onClick={undo} aria-disabled={!past.length || undefined}><Seta />Desfazer</button>{next.length > 0 && <button className="icone" onClick={redo} aria-label="Refazer" title="Refazer"><Seta flip /></button>}
-        <button className="bt forte mini" onClick={() => setOpen(true)}>Baixar</button></div>
+        <button className="bt forte mini" onClick={() => { if (lendo) larga(); setOpen(true); }}>Baixar</button></div>
       {view === "logo" ? <div className="tela" style={{ background: c.bg }}><Logo spec={spec} /></div>
         : view === "teste" ? <Teste spec={spec} aoCorrigir={(s, r) => { avisar.current = `${r}. Agora:`; set(s); document.getElementById("teste-t")?.focus(); }} />
         : <div className="usoslista">{[...new Set([...purpose(spec.purpose).apps, ...APP_KINDS])].map((k) => <figure key={k}><div className="quadro" style={{ background: k === "adesivo" || k === "etiqueta" ? "#cfd8de" : k === "favicon" ? "#fff" : "#dfe9ef" }}><Aplicacao spec={spec} kind={k} /></div><figcaption>{APPS[k].label}<br /><span className="suave pequeno">{APPS[k].note}</span></figcaption></figure>)}</div>}
@@ -218,11 +251,11 @@ export default function Editor() {
 
         {tab === "rapido" && <>
           <div className="pilha"><h2 className="menor">Toque para ver outra versão</h2>
-            <div className="outros">{([["cores", "Outras cores", 3], ["letra", "Outra letra", 4], ["simbolo", "Outro símbolo", 2], ["formato", "Outro formato", 5]] as const).map(([k, t, n]) => <button key={k} type="button" className="outro" onClick={() => { avisar.current = `${t}:`; setSaid(""); outro[k](); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path fillRule="evenodd" d={TABS[n][2]} /></svg>{t}</button>)}</div>
+            <div className="outros">{([["cores", "Outras cores", 3], ["letra", "Outra letra", 4], ["simbolo", "Outro símbolo", 2], ["formato", "Outro formato", 5]] as const).map(([k, t, n]) => <button key={k} type="button" className="outro" onClick={() => { avisar.current = `${t}:`; outro[k](); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path fillRule="evenodd" d={TABS[n][2]} /></svg>{t}</button>)}</div>
             <p className="suave pequeno">Não gostou? Toque em Desfazer.</p>
             <button type="button" className="bt mini" style={{ justifySelf: "start" }} aria-disabled={!mudou || undefined} onClick={() => mudou && setComparar(true)}>Comparar com o do começo</button></div>
-          <form className="pilha" onSubmit={(e) => { e.preventDefault(); if (ask.trim()) doAsk(ask); }}>
-            <div className="campo"><label htmlFor="e-p">Ou escreva o que quer mudar</label><div className="junto"><input id="e-p" value={ask} maxLength={200} autoComplete="off" onChange={(e) => setAsk(e.target.value)} placeholder="Ex.: letra mais fina" /><button className="bt" aria-disabled={!ask.trim() || undefined}>Mudar</button></div></div>
+          <form className="pilha" onSubmit={(e) => { e.preventDefault(); if (ask.trim() && !lendo) doAsk(ask); }}>
+            <div className="campo"><label htmlFor="e-p">Ou escreva o que quer mudar</label><div className="junto"><input id="e-p" value={ask} maxLength={200} autoComplete="off" onChange={(e) => setAsk(e.target.value)} placeholder={ia ? "Ex.: parece sério demais" : "Ex.: letra mais fina"} /><button className="bt" aria-disabled={!ask.trim() || lendo || undefined}>{lendo ? "Lendo…" : "Mudar"}</button></div>{ia && <p className="suave pequeno">Escreva do seu jeito. Uma IA ajuda a entender.</p>}</div>
             <p role="status" className={said ? "aviso" : "sr"}>{said}</p>
             <div className="chips">{["Símbolo maior", "Letra arredondada", "Letra mais fina", "Menos chamativo", "Fundo escuro", "Mais espaço"].map((t) => <button key={t} type="button" className="chip" onClick={() => doAsk(t)}>{t}</button>)}</div></form>
         </>}
@@ -268,7 +301,7 @@ export default function Editor() {
       </div>
     </section>
     {open && <Baixar spec={spec} id={id} tier={brand ? "gratis" : tier} ensure={ensure} aviso={compra} aoTestar={() => { setOpen(false); setView("teste"); requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById("teste-t")?.focus())); }} onClose={() => { setOpen(false); setCompra(""); }} />}
-    {comparar && inicio && <Comparar antes={inicio} agora={spec} aoVoltar={() => { avisar.current = "Voltou para o do começo:"; setSaid(""); set({ ...inicio, contact: spec.contact }); setName(inicio.name); }} onClose={() => setComparar(false)} />}
+    {comparar && inicio && <Comparar antes={inicio} agora={spec} aoVoltar={() => { avisar.current = "Voltou para o do começo:"; larga(); set({ ...inicio, contact: spec.contact }); setName(inicio.name); }} onClose={() => setComparar(false)} />}
     <div className={toast ? "toast" : "sr"} role="status">{toast}</div>
   </div>;
 }

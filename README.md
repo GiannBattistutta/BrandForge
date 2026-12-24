@@ -33,6 +33,7 @@ node qa/api.mjs http://localhost:3210
 ## Pastas
 
 - `src/engine`: o desenho do logo. Regras fixas, sem IA.
+- `src/server/ai.ts`: a IA, opcional. Lê a entrevista, sugere nome e frase e traduz pedidos do editor em mudanças de uma lista fechada (`src/engine/ordens.ts`). Nunca desenha.
 - `src/server`: conta, banco, pagamento e arquivos.
 - `src/app`: telas e rotas. `src/components`: peças das telas.
 - `docs/ESTADO.md`: o que está pronto e o que falta. Comece por aqui.

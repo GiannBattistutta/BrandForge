@@ -88,6 +88,23 @@ describe("pedidos escritos no editor", () => {
     for (const [t, k] of [["outra cor", "cores"], ["não gostei da letra", "letra"], ["muda o símbolo", "simbolo"], ["outro formato", "formato"]]) { const r = adjust(s, t); expect(r.pede, t).toBe(k); expect(r.spec, t).toEqual(s); }
     for (const t of ["não gostei", "ficou feio", "gostei", "sem fundo", "coloca meu telefone", "com sombra"]) { const r = adjust(s, t); expect(r.aviso, t).toBeTruthy(); expect(r.missed, t).toBeUndefined(); expect(r.spec, t).toEqual(s); }
   });
+  it("reclamação pede o contrário, e verbo não é desenho", () => {
+    const l = { ...base, colors: { ...base.colors, bg: "#ffffff" } };
+    for (const [t, d] of [["letra fina demais", "usei uma letra mais pesada"], ["a letra tá muito grossa", "usei uma letra mais fina"], ["tá colorido demais", "suavizei as cores"], ["símbolo grande demais", "diminuí o símbolo"], ["o fundo ficou claro demais", "escureci o fundo"], ["parece sério demais", "usei uma letra mais divertida"]]) expect(adjust(l, t).did, t).toEqual([d]);
+    expect(adjust(l, "a letra tá fina demais e coloca uma tesoura").did).toEqual(["troquei o símbolo", "usei uma letra mais pesada"]);
+    for (const t of ["quero que a minha avó consiga ler", "quero chamar atenção", "quero passar confiança", "quero vender mais", "com cara de barato", "não combina com criança"]) { const r = adjust(l, t); expect(r.did, t).toEqual([]); expect(r.missed, t).toBeUndefined(); }
+    for (const t of ["quero uma mulher", "quero mar", "quero um símbolo de celular", "coloca garfo", "quero colocar uma flor", "quero um logo com flor", "que tal uma estrela"]) expect(adjust(l, t).did, t).toEqual(["troquei o símbolo"]);
+    expect(adjust({ ...l, colors: { bg: "#654297", primary: "#3a5fb0", accent: "#d97b29", text: "#ffffff" } }, "sem azul e verde").did.length).toBeGreaterThan(0);
+  });
+  it("reclamação no meio de um pedido não vira o contrário dele", () => {
+    const l = { ...base, colors: { bg: "#ffffff", primary: "#d84a8d", accent: "#e8a13a", text: "#3a1023" } }, id = (r: ReturnType<typeof adjust>) => (r.spec.mark.type === "icon" ? r.spec.mark.id : r.spec.mark.type);
+    for (const [t, d] of [["não quero azul, tá escuro demais", "clareei as cores"], ["a letra tá muito fina e não quero azul", "usei uma letra mais pesada"], ["ficou muito bom só deixa a letra mais grossa", "usei uma letra mais pesada"], ["tá muito bom só deixa mais escuro", "escureci as cores"], ["tá muito escuro muda para azul", "mudei para azul"], ["deixa bem alegre, muito colorido", "deixei as cores mais vivas"], ["ficou muito pouco colorido", "deixei as cores mais vivas"], ["azul seria demais", "mudei para azul"], ["tá muito escuro, sem azul e verde", "clareei as cores"], ["que tal um tom mais escuro", "escureci as cores"], ["que tal deixar o símbolo maior", "aumentei o símbolo"], ["quero mudar a cor para azul", "mudei para azul"]]) expect(adjust(l, t).did, t).toEqual([d]);
+    expect(adjust(l, "a letra tá muito fina, muda para preto e branco").did).toEqual(["usei uma letra mais pesada", "pus em preto e branco"]);
+    for (const [t, i] of [["coloca uma flor porque tá muito sério", "flower"], ["tira o símbolo que ficou muito infantil", "none"], ["quero trocar o símbolo por uma flor", "flower"], ["quero mudar o desenho para um leão", "leao"], ["quero adicionar uma flor", "flower"], ["quero incluir um coração", "heart"], ["que tal trocar a flor por uma estrela", "star"], ["coloca uma cara de cachorro", "dog"], ["seria bom demais com um leão", "leao"], ["quero burger", "hamburger"]]) expect(id(adjust(l, t)), t).toBe(i);
+    expect(adjust(l, "a letra tá muito fina, muda o nome para Pão de Mel").spec.name).toBe("Pão de Mel"); expect(adjust(l, "muda o nome para Clara Demais")).toMatchObject({ did: ["mudei o nome"], spec: { name: "Clara Demais" } }); expect(adjust(l, "muda o nome para Clara Demais").vago).toBeUndefined();
+    expect(adjust(l, "muda a frase para Juntos é bom demais").spec.tagline).toBe("Juntos é bom demais"); expect(adjust(l, "a letra tá muito clara").did).toEqual([]);
+    const bege = adjust(l, "letra bege").spec; expect(adjust(bege, "tira o bege").did).toEqual(["tirei o bege"]);
+  });
   it("recusar a forma tira, nunca põe", () => { for (const t of ["sem escudo", "tira o escudo", "sem selo", "tira o círculo"]) { expect(adjust({ ...base, shape: "shield" }, t).spec.shape, t).toBe("none"); expect(adjust(base, t).spec, t).toEqual(base); } });
   it("trocar o nome não mexe no resto", () => {
     expect(adjust(base, "muda o nome para Casa Azul").spec).toEqual({ ...base, name: "Casa Azul" }); expect(adjust(base, "frase: Feito em casa").spec).toEqual({ ...base, tagline: "Feito em casa" });

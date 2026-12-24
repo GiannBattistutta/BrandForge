@@ -19,9 +19,11 @@ export const loadFont = (id: string) => once(id, async () => {
   const [{ parseFont }, r] = await Promise.all([import("@/engine/kit"), get(`/fonts/${id}.woff`)]);
   kit.fonts.set(id, parseFont(await r.arrayBuffer()));
 });
+/** O kit, se estas letras já chegaram. Para quem precisa dele fora de uma tela. */
+export const kitCom = (fonts: string[]) => (Object.keys(kit.icons).length > 0 && fonts.every((f) => kit.fonts.has(f)) ? kit : null);
 /** Carrega só as letras pedidas. Devolve o kit quando tudo está pronto. */
 export function useKit(fonts: string[]): Kit | null {
-  const key = [...new Set(fonts)].sort().join(), ready = () => Object.keys(kit.icons).length > 0 && key.split(",").every((f) => !f || kit.fonts.has(f));
+  const key = [...new Set(fonts)].sort().join(), ready = () => !!kitCom(key.split(",").filter(Boolean));
   const [, tick] = useState(0);
   useEffect(() => {
     if (ready()) { tick((n) => n + 1); return; }
@@ -90,11 +92,18 @@ export function contarPasso(path: string) {
   fetch("/api/passo", { method: "POST", keepalive: true, headers: { "content-type": "application/json" }, body: JSON.stringify({ passos: PASSOS.slice(foi + 1, ate + 1) }) }).catch(() => {});
 }
 export type Me = { email: string; name: string; pro: boolean } | null;
-let me: Promise<Me> | null = null;
-export const forgetMe = () => { me = null; };
+type Eu = { user: Me; /** A IA está ligada: só então a tela fala dela. */ ia?: boolean };
+let eu: Promise<Eu> | null = null;
+export const forgetMe = () => { eu = null; };
+const quem = () => (eu ??= api<Eu>("/api/eu").catch((): Eu => { eu = null; return { user: null }; }));
+export function useIA() {
+  const [ia, set] = useState(false);
+  useEffect(() => { void quem().then((r) => set(!!r.ia)); }, []);
+  return ia;
+}
 export function useMe(): Me | undefined {
   const [u, set] = useState<Me | undefined>();
-  useEffect(() => { (me ??= api<{ user: Me }>("/api/eu").then((r) => r.user).catch(() => { me = null; return null; })).then(set); }, []);
+  useEffect(() => { void quem().then((r) => set(r.user)); }, []);
   return u;
 }
 export const pendente = {

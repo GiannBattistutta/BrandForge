@@ -37,3 +37,13 @@
 | Aviso de tela travada | Sai sem endereços e diz que o texto pode ser falso | Qualquer estranho pode escrever naquela rota |
 | Contagem | Conta visitas por dia, sem guardar quem é. Resumo toda segunda | Basta para ver onde as pessoas desistem, e não precisa de aviso de cookies |
 | Tapioca | Fica sem desenho próprio | Três desenhos foram à prova cega e nenhum foi lido como tapioca. O primeiro virou o desenho de taco |
+| Onde a IA ajuda | Ler a entrevista, sugerir nome e frase, entender pedido livre no editor. O desenho continua com as regras | É onde o texto é livre e regra nenhuma dá conta. Desenho por IA sairia borrado, sem curva e sem garantia de leitura |
+| Pedido livre no editor | A IA só escolhe de uma lista de mudanças que o editor já faz, e a tela diz o que entendeu | Se ela errar, a pessoa lê, desfaz e segue. Nada fora da lista acontece |
+| Regra antes da IA | O editor tenta as regras primeiro. A IA entra quando elas não entendem ou quando a frase é de conversa ("parece coisa de banco") | Regra é na hora e de graça. Mas numa frase de conversa ela pega uma palavra solta e muda a coisa errada |
+| "Fina demais" | Reclamação com "demais" ou "tá muito" vira o pedido contrário, só quando o adjetivo vem colado e a frase não diz o que fazer | "Letra fina demais" deixava a letra ainda mais fina. Regra mais larga que isso invertia pedido certo ("tá bom, só deixa mais escuro") |
+| "Pronto" só se dá para ver | O editor compara os dois desenhos antes de dizer que mudou | "Símbolo maior" num logo sem símbolo respondia "aumentei o símbolo" |
+| Ideias da IA | Chegam embaixo das ideias das regras, que aparecem na hora | Ninguém espera. Um toque no meio segundo em que elas aparecem não conta: era para o que estava ali antes |
+| Frase inventada | A IA sugere frase, mas sem promessa ("o melhor", "garantido"), preço ou número que a pessoa não disse | A frase vai impressa embaixo do nome de alguém |
+| Modelo da IA | Claude Haiku 5.5, com esforço baixo. Perto de US$ 0,001 por uso, em conta de tamanho e preço, ainda não medido | É tarefa curta, e o mais barato responde mais rápido. Troca por uma variável, se faltar qualidade |
+| Freio de gasto | 1.000 usos por dia no site todo (`IA_LIMITE_DIA`), e 20 a 40 por hora por endereço | Perto de US$ 1 por dia no pior caso. Passou disso, valem as regras |
+| O que a IA recebe | O texto da entrevista, o pedido do editor e, só para sugerir frase, o nome do logo | O que não ajuda na resposta não sai daqui |
